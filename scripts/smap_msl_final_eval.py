@@ -53,7 +53,10 @@ LOCKED_THRESHOLDS = {
 # Paths
 # ---------------------------------------------------------------------------
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "Release_Bundle_RevD1" / "Release_Bundle_RevD1" / "I1"
+import sys
+sys.path.insert(0, str(ROOT))
+from config import DATA_ROOT
+DATA = DATA_ROOT
 OUT  = ROOT / "results"
 OUT.mkdir(exist_ok=True)
 

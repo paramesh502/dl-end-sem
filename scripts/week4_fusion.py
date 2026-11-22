@@ -1,3 +1,6 @@
+# STATUS: HISTORY — this script was used in earlier study runs.
+# It scores the test set when SCORE_TEST=True (now guarded).
+# Do not run to reproduce current results; use scripts/final_test_eval.py instead.
 """
 week4_fusion.py
 ===============
@@ -42,7 +45,10 @@ np.random.seed(SEED)
 # Paths
 # ─────────────────────────────────────────────────────────────────────────────
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "Release_Bundle_RevD1" / "Release_Bundle_RevD1" / "I1"
+import sys
+sys.path.insert(0, str(ROOT))
+from config import DATA_ROOT
+DATA = DATA_ROOT
 OUT  = ROOT / "results"
 OUT.mkdir(exist_ok=True)
 
@@ -410,11 +416,11 @@ def standardise(scores: np.ndarray, median_val: float, iqr_val: float) -> np.nda
 # Fit on DEV — never on test
 median_1d = float(np.median(dev_scores_1d))
 iqr_1d    = float(np.percentile(dev_scores_1d, 75) - np.percentile(dev_scores_1d, 25))
-iqr_1d    = max(iqr_1d, 1e-9)
+iqr_1d    = max(iqr_1d, 1)
 
 median_2d = float(np.median(dev_scores_2d))
 iqr_2d    = float(np.percentile(dev_scores_2d, 75) - np.percentile(dev_scores_2d, 25))
-iqr_2d    = max(iqr_2d, 1e-9)
+iqr_2d    = max(iqr_2d, 1)
 
 print(f"  1-D : median={median_1d:.6f}  IQR={iqr_1d:.6f}")
 print(f"  2-D : median={median_2d:.6f}  IQR={iqr_2d:.6f}")

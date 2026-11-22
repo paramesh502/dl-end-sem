@@ -42,7 +42,10 @@ from sklearn.ensemble import IsolationForest
 # ---------------------------------------------------------------------------
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "Release_Bundle_RevD1" / "Release_Bundle_RevD1" / "I1"
+import sys
+sys.path.insert(0, str(ROOT))
+from config import DATA_ROOT
+DATA = DATA_ROOT
 OUT  = ROOT / "results"
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -323,11 +326,16 @@ TRAIN_STRIDE = 64
 
 
 def window_features(stream: np.ndarray, col: int = 0,
-                    stride: int = TRAIN_STRIDE) -> tuple:
+                    stride: int = TRAIN_STRIDE,
+                    add_tail: bool = False) -> tuple:
     """
     Extract the 6-element feature vector from windows over a long stream.
     Used for FITTING windows (stride 64). Returns (N_windows, 6) features and
     window-center indices.
+
+    add_tail: if True, append one extra window covering the tail of the stream
+              when stride > 1. Set False for all fitting calls so that fitting
+              uses only on-stride windows (32 for P-1, 23 for C-1).
     """
     vals = stream[:, col]
     N = len(vals)
@@ -338,8 +346,8 @@ def window_features(stream: np.ndarray, col: int = 0,
         feats.append(feature_vector(w))
         centers.append(i + WINDOW // 2)
         i += stride
-    # Cover the tail when stride > 1
-    if i < N and stride > 1 and N >= WINDOW:
+    # Cover the tail when stride > 1 (only if explicitly requested)
+    if add_tail and i < N and stride > 1 and N >= WINDOW:
         w = vals[N-WINDOW:N]
         feats.append(feature_vector(w))
         centers.append(N - WINDOW // 2)

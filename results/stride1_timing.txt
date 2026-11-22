@@ -1,96 +1,126 @@
 ========================================================================
-Card I1 — Stride-1 Scoring Timing (Annex D0 stage to project for I1)
+Card I1 — Stride-1 Scoring Timing (Corrected)
 Team 05  ·  seed = 22
 ========================================================================
 
-Proxy model:
-  Loaded trained 1-D autoencoder weights from /Users/paramesh502/Documents/22AIE304_Team05/results/1d_autoencoder.pt (6,353 params). These weights were trained on OPSSAT-AD nominal data and are used here only as a proxy architecture for timing the stride-1 pipeline on P-1/C-1; cross-domain reconstructions are not meaningful — only wall-clock timing is reported.
+Models used:
+  Stream models (corrected): p1_autoencoder.pt, c1_autoencoder.pt
+  Proxy (kept for reference): Loaded OPSSAT-AD 1-D autoencoder weights from /Users/paramesh502/Documents/22AIE304_Team05/results/1d_autoencoder.pt (6,353 params). Used as PROXY reference only — these weights were trained on OPSSAT-AD nominal data, not on the stream. Proxy timing is kept for historical comparison only.
 
-Pipeline per stream (test-shaped input only; no test labels loaded;
-no test metric computed):
-  - Window construction: stride-1, 256-step windows, right-edge
-    replication padding so there is one window per test point
-    (full workload, including padding). Window count = T_test.
-  - Reduction: window scores -> point scores by the mean over the
-    windows covering each point.
+Neural reduction: mean reconstruction error AT each test-point's
+  position across all windows covering it (matches corrected
+  cal_point_mse_neural logic from week4_smap_msl.py).
+Classical reduction: mean window score over covering windows
+  (matches corrected cal_point_scores_classical logic).
+No test labels loaded; no test metric computed.
 
 ------------------------------------------------------------------------
 Stream P-1  (test steps = 8505)
+  Model: Loaded stream state from /Users/paramesh502/Documents/22AIE304_Team05/results/p1_autoencoder.pt
 ------------------------------------------------------------------------
-  [NEURAL — 1-D autoencoder (proxy weights)]
+  [NEURAL — stream 1-D autoencoder (P-1)]
     Window count          : 8505
-    Point scores         : 8505
-    Construction time (s) : 0.0055
-    Inference time (s)    : 2.2395
-    Reduction time (s)   : 0.0105
-    TOTAL (s)            : 2.2555
-  [CLASSICAL — IsolationForest]
+    Point scores          : 8505
+    Construction time (s) : 0.0045
+    Inference time (s)    : 2.2165
+    Reduction time (s)    : 0.5092
+    TOTAL (s)             : 2.7302
+  [NEURAL — PROXY (OPSSAT weights, for reference only)]
+    Construction time (s) : 0.0021
+    Inference time (s)    : 2.3284
+    Reduction time (s)    : 0.5091
+    TOTAL (s)             : 2.8396
+  [CLASSICAL — IsoForest]
     Window count          : 8505
-    Point scores         : 8505
-    Construction time (s) : 1.5158
-    Inference time (s)    : 0.0081
-    Reduction time (s)   : 0.0093
-    TOTAL (s)            : 1.5332
-    [IsoForest fit on fit windows: 0.0463 s, not in scoring total]
+    Point scores          : 8505
+    Construction time (s) : 1.5111  (shared with other controls)
+    Inference time (s)    : 0.0091
+    Reduction time (s)    : 0.0095
+    TOTAL (s)             : 1.5297
+    [Fit on fit windows: 0.0392 s, not in scoring total]
+  [CLASSICAL — PCA]
+    Window count          : 8505
+    Point scores          : 8505
+    Construction time (s) : 1.5111  (shared with other controls)
+    Inference time (s)    : 0.0022
+    Reduction time (s)    : 0.0092
+    TOTAL (s)             : 1.5224
+    [Fit on fit windows: 0.0008 s, not in scoring total]
+  [CLASSICAL — Trivial]
+    Window count          : 8505
+    Point scores          : 8505
+    Construction time (s) : 1.5111  (shared with other controls)
+    Inference time (s)    : 0.0000
+    Reduction time (s)    : 0.0095
+    TOTAL (s)             : 1.5206
+    [Fit on fit windows: 0.0000 s, not in scoring total]
 ------------------------------------------------------------------------
 Stream C-1  (test steps = 2264)
+  Model: Loaded stream state from /Users/paramesh502/Documents/22AIE304_Team05/results/c1_autoencoder.pt
 ------------------------------------------------------------------------
-  [NEURAL — 1-D autoencoder (proxy weights)]
+  [NEURAL — stream 1-D autoencoder (C-1)]
     Window count          : 2264
-    Point scores         : 2264
+    Point scores          : 2264
+    Construction time (s) : 0.0009
+    Inference time (s)    : 0.5946
+    Reduction time (s)    : 0.1309
+    TOTAL (s)             : 0.7264
+  [NEURAL — PROXY (OPSSAT weights, for reference only)]
     Construction time (s) : 0.0006
-    Inference time (s)    : 0.5939
-    Reduction time (s)   : 0.0028
-    TOTAL (s)            : 0.5972
-  [CLASSICAL — IsolationForest]
+    Inference time (s)    : 0.6051
+    Reduction time (s)    : 0.1318
+    TOTAL (s)             : 0.7375
+  [CLASSICAL — IsoForest]
     Window count          : 2264
-    Point scores         : 2264
-    Construction time (s) : 0.4030
+    Point scores          : 2264
+    Construction time (s) : 0.4021  (shared with other controls)
     Inference time (s)    : 0.0042
-    Reduction time (s)   : 0.0024
-    TOTAL (s)            : 0.4096
-    [IsoForest fit on fit windows: 0.0409 s, not in scoring total]
+    Reduction time (s)    : 0.0026
+    TOTAL (s)             : 0.4089
+    [Fit on fit windows: 0.0412 s, not in scoring total]
+  [CLASSICAL — PCA]
+    Window count          : 2264
+    Point scores          : 2264
+    Construction time (s) : 0.4021  (shared with other controls)
+    Inference time (s)    : 0.0005
+    Reduction time (s)    : 0.0038
+    TOTAL (s)             : 0.4065
+    [Fit on fit windows: 0.0004 s, not in scoring total]
+  [CLASSICAL — Trivial]
+    Window count          : 2264
+    Point scores          : 2264
+    Construction time (s) : 0.4021  (shared with other controls)
+    Inference time (s)    : 0.0000
+    Reduction time (s)    : 0.0028
+    TOTAL (s)             : 0.4049
+    [Fit on fit windows: 0.0000 s, not in scoring total]
 
 ========================================================================
 Projection against the 24-hour budget
 ========================================================================
-Measured stride-1 scoring (P-1 + C-1, neural + classical controls):
-  P-1  neural  : 2.2555 s
-  C-1  neural  : 0.5972 s
-  P-1  classical: 1.5332 s
-  C-1  classical: 0.4096 s
-  stride-1 subtotal : 4.7956 s
+Measured stride-1 scoring (P-1 + C-1, neural + all 3 controls):
+  P-1 neural            : 2.7302 s
+  C-1 neural            : 0.7264 s
+  P-1 IsoForest       : 1.5297 s
+  C-1 IsoForest       : 0.4089 s
+  P-1 PCA             : 1.5224 s
+  C-1 PCA             : 0.4065 s
+  P-1 Trivial         : 1.5206 s
+  C-1 Trivial         : 0.4049 s
+  stride-1 subtotal     : 9.2495 s
 
 Required neural fits (actual recorded elapsed, T05_I1_runlog.csv):
   1-D AE (R05): 14.22 s
   2-D AE (R06): 20.79 s
   Attention AE (R07): 15.32 s
-  P-1 1-D AE (R09, calib. re-run): 3.07 s
-  C-1 1-D AE (R10, calib. re-run): 1.83 s
-  (runlog R09/R10 record the original test-scored runs at 1.07/0.36 s;
-   the corrected-calibration re-runs are 3.07/1.83 s — both << 29 s.)
-  fusion (R08): score-level, no training (< 0.5 s)
-  classical fits (R02-R04 + streams): < 1 s each (negligible)
-  fit subtotal : 55.23 s
-
-Stream-model timings establish the per-fit cost: stream 1-D AE fits are
-~1-3 s (R09/R10 and their calibration re-runs), NOT the 29.18 s of the
-Week-1 spectrogram reference fit (R01). The 29.18 s reference is the largest
-single fit; the OPSSAT fits (R05-R07) are 14-21 s. None approach a budget concern.
+  P-1 1-D AE (R09, corrected): 3.07 s
+  C-1 1-D AE (R10, corrected): 1.83 s
+  fit subtotal: 55.23 s
 
 Programme projection (fits + stride-1 scoring):
-  fits + stride-1 scoring = 55.23 + 4.7956 = 60.03 s
-                         = 0.0167 h  (0.0695% of 24 h)
-  24 h budget = 86400 s; margin = 86340 s
-
-Conclusion: the full programme (all required fits + stride-1 scoring of P-1
-and C-1 with the trained models and the classical controls on the same
-windows) completes in ~60 s, well within the 24-hour budget
-(uses 0.069% of it). If one required fit took as much
-as 29.18 s (the spectrogram reference upper bound), the 5
-required neural fits would still take only
-  5 x 29.18 = 145.9 s,
-plus 4.80 s of stride-1 scoring = 150.7 s, still ~0.174% of 24 h.
+  fits + stride-1 scoring = 55.23 + 9.2495 = 64.48 s
+                           = 0.0179 h  (0.0746% of 24 h)
+  24 h budget = 86400 s; margin = 86336 s
 
 No test labels were loaded and no test metric was computed for this timing.
 ========================================================================

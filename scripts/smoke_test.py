@@ -46,12 +46,20 @@ torch.manual_seed(SEED)
 np.random.seed(SEED)
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--data", default="Release_Bundle_RevD1/Release_Bundle_RevD1/I1",
-                    help="Path to I1 data folder")
+parser.add_argument("--data", default=None,
+                    help="Path to I1 data folder (overrides config.py DATA_ROOT)")
 args = parser.parse_args()
-DATA = Path(args.data)
 
 ROOT = Path(__file__).resolve().parent.parent
+import sys
+sys.path.insert(0, str(ROOT))
+from config import DATA_ROOT
+
+if args.data is not None:
+    DATA = Path(args.data)
+else:
+    DATA = DATA_ROOT
+
 wall_start = time.perf_counter()
 
 passed, failed = [], []
@@ -79,6 +87,15 @@ t0 = time.perf_counter()
 df  = pd.read_csv(DATA / "segments.csv")
 dev = pd.read_csv(DATA / "OPSSAT_nominal_dev_segments.csv")
 
+# Read partitions from T05_I1_opssat.csv (partition column)
+opssat_csv = ROOT / "results" / "T05_I1_opssat.csv"
+opssat_parts = pd.read_csv(opssat_csv)
+opssat_parts["sample_id"] = opssat_parts["sample_id"].astype(str)
+
+fit_part_ids  = set(opssat_parts[opssat_parts["partition"] == "train"]["sample_id"])
+dev_part_ids  = set(opssat_parts[opssat_parts["partition"] == "val"]["sample_id"])
+test_part_ids = set(opssat_parts[opssat_parts["partition"] == "test"]["sample_id"])
+
 df["segment"] = df["segment"].astype(str)
 df["train"]   = df["train"].astype(str)
 df["anomaly"] = df["anomaly"].astype(int)
@@ -87,11 +104,12 @@ dev_ids       = set(dev["segment"].astype(str))
 frag = df.groupby("segment").agg(
     anomaly=("anomaly","first"), train=("train","first")).reset_index()
 
-nom_fit_ids  = sorted(frag[(frag["anomaly"]==0) & (frag["train"]=="1") &
-                           (~frag["segment"].isin(dev_ids))]["segment"])[:SMOKE_N_FIT]
-nom_dev_ids  = sorted(dev_ids)[:SMOKE_N_DEV]
-test_nom_ids = sorted(frag[(frag["train"]!="1") & (frag["anomaly"]==0)]["segment"])[:SMOKE_N_TEST//2]
-test_an_ids  = sorted(frag[(frag["train"]!="1") & (frag["anomaly"]==1)]["segment"])[:SMOKE_N_TEST//2]
+# Use partition == "train" for fit, "dev" for dev, "test" for test-shaped
+# Fragment IDs from the CSV drive selection — no anomaly labels consulted for test
+nom_fit_ids  = sorted(fit_part_ids)[:SMOKE_N_FIT]
+nom_dev_ids  = sorted(dev_part_ids)[:SMOKE_N_DEV]
+# Choose test-shaped fragments by ID (partition == "test") without loading anomaly labels
+test_frag_ids = sorted(test_part_ids)[:SMOKE_N_TEST]
 
 def resample256(vals):
     v = np.asarray(vals, dtype=np.float32)
@@ -108,10 +126,7 @@ def load_frags(ids):
 
 X_fit  = load_frags(nom_fit_ids)
 X_dev  = load_frags(nom_dev_ids)
-X_tnom = load_frags(test_nom_ids)
-X_tan  = load_frags(test_an_ids)
-X_test = np.concatenate([X_tnom, X_tan])
-y_test = np.concatenate([np.zeros(len(X_tnom),int), np.ones(len(X_tan),int)])
+X_test = load_frags(test_frag_ids)
 
 mu, sd = X_fit.mean(), X_fit.std() or 1.0
 X_fit_z  = (X_fit  - mu) / sd
@@ -154,7 +169,7 @@ def build_feat(ids):
 
 Xf_feat = build_feat(nom_fit_ids)
 Xd_feat = build_feat(nom_dev_ids)
-Xt_feat = build_feat(test_nom_ids+test_an_ids)
+Xt_feat = build_feat(test_frag_ids)
 fm, fs  = Xf_feat.mean(0), Xf_feat.std(0); fs[fs==0]=1
 Xf_z2, Xd_z2, Xt_z2 = (Xf_feat-fm)/fs, (Xd_feat-fm)/fs, (Xt_feat-fm)/fs
 
@@ -372,7 +387,7 @@ try:
 
     # Normalise with dev median/IQR (Annex D6)
     def norm(scores, ref):
-        med = np.median(ref); iqr = np.percentile(ref,75)-np.percentile(ref,25) or 1e-9
+        med = np.median(ref); iqr = np.percentile(ref,75)-np.percentile(ref,25) or 1
         return (scores - med) / iqr
 
     fused_dev  = 0.5*norm(s1d_dev, s1d_dev)   + 0.5*norm(s2d_dev, s2d_dev)
@@ -412,75 +427,99 @@ try:
           f"= {100*alarm_1d/len(dev_scores_1d):.1f}%  [threshold={thr_1d:.6f}]")
     print(f"  2-D AE  dev alarm rate (nominal): {alarm_2d}/{len(dev_scores_2d)} "
           f"= {100*alarm_2d/len(dev_scores_2d):.1f}%  [threshold={thr_2d:.6f}]")
-    print(f"  Full-fit val results (from run log):")
-    print(f"    R05 1-D AE  val_mse=0.000082  dev_alarm_rate=1.18%")
-    print(f"    R06 2-D AE  val_mse=0.000042  dev_alarm_rate=1.18%")
-    print(f"    R07 Att AE  val_mse=0.000790  dev_alarm_rate=1.18%")
-    print(f"  NOTE: Report validation numbers only. Test partition NOT scored here.")
+    print(f"  NOTE: Smoke validation numbers only. Test partition NOT scored here.")
     ok("core_exp1_preliminary", len(dev_scores_1d), time.perf_counter()-t0)
 except Exception as e: fail("core_exp1_preliminary", e)
 
 
 # =============================================================================
-# 9 — Core Experiment 2 preliminary (SMAP/MSL audit, source-val only)
+# 9 — Core Experiment 2 preliminary (SMAP/MSL corrected calibration, smoke)
 # =============================================================================
-section("Core Experiment 2 preliminary — SMAP/MSL (unscored inference pass)")
+section("Core Experiment 2 preliminary — SMAP/MSL (corrected calibration, smoke)")
 
 t0=time.perf_counter()
 try:
     SMAP_WINDOW = 256
+    SMAP_GUARD  = 256
+    SMAP_STRIDE = 64
 
-    for stream, fname_tr, fname_te in [
-        ("P-1",  "SMAP_MSL_train_P-1.npy", "SMAP_MSL_test_P-1.npy"),
-        ("C-1",  "SMAP_MSL_train_C-1.npy", "SMAP_MSL_test_C-1.npy"),
+    for stream, fname_tr in [
+        ("P-1",  "SMAP_MSL_train_P-1.npy"),
+        ("C-1",  "SMAP_MSL_train_C-1.npy"),
     ]:
-        tr_arr = np.load(DATA / fname_tr, allow_pickle=False)
-        te_arr = np.load(DATA / fname_te, allow_pickle=False)
-        col    = 0
-        N_fit  = int(len(tr_arr) * 0.8)
+        tr_arr  = np.load(DATA / fname_tr, allow_pickle=False)
+        col     = 0
+        T_train = len(tr_arr)
+        fit_end   = int(T_train * 0.8)
+        cal_start = fit_end + SMAP_GUARD
+        cal_end   = T_train
+        n_cal     = cal_end - cal_start
 
-        # Extract a few training windows
-        vals = tr_arr[:N_fit, col]
+        # Fit-only standardisation
+        fit_vals = tr_arr[:fit_end, col].astype(np.float32)
+        sm = float(fit_vals.mean()); ss = float(fit_vals.std()) or 1.0
+        train_z = (tr_arr[:, col].astype(np.float32) - sm) / ss
+
+        # Extract a few training windows (stride 64, all within fit region)
         wins = []
         i = 0
-        while i + SMAP_WINDOW <= len(vals) and len(wins) < 8:
-            wins.append(vals[i:i+SMAP_WINDOW])
-            i += 64
+        while i + SMAP_WINDOW <= fit_end and len(wins) < 8:
+            wins.append(train_z[i:i+SMAP_WINDOW])
+            i += SMAP_STRIDE
         if not wins:
-            wins = [np.pad(vals, (0, SMAP_WINDOW-len(vals)), mode="edge")[:SMAP_WINDOW]]
-
+            wins = [train_z[:SMAP_WINDOW]]
         X_sm = np.stack(wins)[:, None, :].astype(np.float32)
-        sm,ss = X_sm.mean(), X_sm.std() or 1.0
-        X_smz = (X_sm - sm) / ss
 
-        # Mini stream model
+        # Mini stream model — tiny smoke fit
         m_sm = Conv1dAE()
         opt_sm = torch.optim.Adam(m_sm.parameters(), lr=1e-3)
-        crit = nn.MSELoss()
-        sm_ds = DataLoader(torch.utils.data.TensorDataset(torch.tensor(X_smz)),
+        crit_sm = nn.MSELoss()
+        sm_ds = DataLoader(torch.utils.data.TensorDataset(torch.tensor(X_sm)),
                            batch_size=4, shuffle=True)
         m_sm.train()
-        for _ in range(SMOKE_EPOCHS):
+        for ep in range(SMOKE_EPOCHS):
+            ep_loss = 0.0
             for (b,) in sm_ds:
-                opt_sm.zero_grad(); l=crit(m_sm(b),b); l.backward(); opt_sm.step()
+                opt_sm.zero_grad(); l = crit_sm(m_sm(b), b)
+                l.backward(); opt_sm.step(); ep_loss += l.item()
+            m_sm.eval()
+            with torch.no_grad():
+                val_loss_ep = np.mean([crit_sm(m_sm(b_v), b_v).item()
+                                       for (b_v,) in sm_ds])
+            m_sm.train()
+            print(f"    {stream} smoke epoch {ep+1}/{SMOKE_EPOCHS}  "
+                  f"train={ep_loss/len(sm_ds):.6f}  val={val_loss_ep:.6f}")
 
-        # Unscored inference pass over a few test windows (no metric)
+        # Corrected calibration: for each cal point, mean reconstruction error
+        # at that position over all covering windows (guard context, fit rows never entered)
         m_sm.eval()
-        te_vals = te_arr[:SMAP_WINDOW*4, col].astype(np.float32)
-        te_win  = np.stack([te_vals[j:j+SMAP_WINDOW] for j in range(0, len(te_vals)-SMAP_WINDOW, 64)])
-        te_win  = ((te_win - sm)/ss)[:, None, :]
-        with torch.no_grad():
-            for b in DataLoader(torch.utils.data.TensorDataset(torch.tensor(te_win)),
-                                batch_size=4):
-                _ = m_sm(b[0])  # discarded — no test scoring
-        print(f"  Stream {stream}: {len(X_sm)} train windows, "
-              f"{len(te_win)} test-shaped inference windows — no metric computed")
+        cal_scores = np.zeros(n_cal, dtype=np.float64)
+        cal_counts = np.zeros(n_cal, dtype=np.int64)
+        import torch as _torch
+        with _torch.no_grad():
+            for s in range(fit_end, cal_end):
+                w_end = s + SMAP_WINDOW
+                if w_end > T_train:
+                    break
+                win_t = _torch.tensor(train_z[s:w_end][None, None, :], dtype=_torch.float32)
+                recon = m_sm(win_t)
+                err = ((recon - win_t) ** 2).squeeze().numpy()
+                cov_s = max(cal_start, s)
+                cov_e = min(cal_end, s + SMAP_WINDOW)
+                for p in range(cov_s, cov_e):
+                    cal_scores[p - cal_start] += err[p - s]
+                    cal_counts[p - cal_start] += 1
+        assert (cal_counts > 0).all(), f"Uncovered cal point in smoke {stream}"
+        cal_pt_scores = cal_scores / cal_counts
+        thr_sm = float(np.percentile(cal_pt_scores, 99))
+        alarms_sm = int((cal_pt_scores >= thr_sm).sum())
+        print(f"  Stream {stream}: {len(X_sm)} fit windows, {n_cal} cal-point scores")
+        print(f"    Smoke cal threshold (99th pct): {thr_sm:.6f}")
+        print(f"    Smoke cal alarm count / rate: {alarms_sm}/{n_cal} = "
+              f"{100*alarms_sm/n_cal:.2f}%")
+        print(f"    Guard context used; fit rows never entered; padded positions masked.")
 
-    print(f"  Full-fit val results (from run log):")
-    print(f"    R09 P-1  val_cal_mse=0.336588  (source-val only)")
-    print(f"    R10 C-1  val_cal_mse=0.089802  (source-val only)")
-    print(f"  NOTE: Target evaluation waits for results freeze (per checkpoint instructions).")
-    ok("core_exp2_smap_msl_preliminary", len(X_sm)*2, time.perf_counter()-t0)
+    ok("core_exp2_smap_msl_preliminary", n_cal, time.perf_counter()-t0)
 except Exception as e: fail("core_exp2_smap_msl_preliminary", e)
 
 

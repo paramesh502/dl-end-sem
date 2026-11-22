@@ -52,7 +52,10 @@ GUARD         = 256
 # Paths
 # ─────────────────────────────────────────────────────────────────────────────
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "Release_Bundle_RevD1" / "Release_Bundle_RevD1" / "I1"
+import sys
+sys.path.insert(0, str(ROOT))
+from config import DATA_ROOT
+DATA = DATA_ROOT
 OUT  = ROOT / "results"
 OUT.mkdir(exist_ok=True)
 
@@ -262,6 +265,7 @@ def run_stream(name: str, train_npy: Path):
     print(f"  Fit mean: {mu:.6f}   std: {sig:.6f}")
 
     # ── 4. Window extraction ─────────────────────────────────────────────
+    # All fit windows fall entirely within [0, fit_end); no padding needed.
     win_fit = extract_windows(train_z[:fit_end], WINDOW, TRAIN_STRIDE)  # stride-64
 
     print(f"  Fit windows  : {win_fit.shape}  (stride {TRAIN_STRIDE})")
@@ -387,6 +391,7 @@ def run_stream(name: str, train_npy: Path):
         "n_train_win":   len(win_fit),
         "best_loss":     best_loss,
         "cal_scoring_time": t_cal,
+        "model":         model,
     }
 
 
@@ -483,3 +488,38 @@ print()
 print("=" * 65)
 print("Week 4 complete (calibration only).")
 print("=" * 65)
+
+# =============================================================================
+# Save model states and stream metadata
+# =============================================================================
+import json
+
+torch.save(res_p1["model"].state_dict(),
+           str(OUT / "p1_autoencoder.pt"))
+torch.save(res_c1["model"].state_dict(),
+           str(OUT / "c1_autoencoder.pt"))
+print(f"Saved: {OUT / 'p1_autoencoder.pt'}")
+print(f"Saved: {OUT / 'c1_autoencoder.pt'}")
+
+meta = {
+    "P-1": {
+        "mu":        res_p1["mu"],
+        "sig":       res_p1["sig"],
+        "fit_end":   res_p1["fit_end"],
+        "cal_start": res_p1["cal_start"],
+        "cal_end":   res_p1["T_train"],
+        "threshold": res_p1["threshold"],
+    },
+    "C-1": {
+        "mu":        res_c1["mu"],
+        "sig":       res_c1["sig"],
+        "fit_end":   res_c1["fit_end"],
+        "cal_start": res_c1["cal_start"],
+        "cal_end":   res_c1["T_train"],
+        "threshold": res_c1["threshold"],
+    },
+}
+meta_path = OUT / "stream_metadata.json"
+with open(meta_path, "w") as f:
+    json.dump(meta, f, indent=2)
+print(f"Saved: {meta_path}")

@@ -25,8 +25,8 @@ Stream : SMAP P-1
   Cal scoring        : mean-over-covering-windows per point (corrected 2026-11-14)
                        guard context allowed; fit rows never entered
   Stopped by        : completed all epochs
-  Elapsed           : 2.59s (0.04 min)
-  Cal scoring time  : 0.06s
+  Elapsed           : 2.57s (0.04 min)
+  Cal scoring time  : 0.07s
   Cal point scores  : 319
   Cal threshold     : 1.995969  (99th pctile of cal-point MSE)
   Cal alarm count   : 4/319
@@ -77,8 +77,8 @@ Stream : MSL C-1
   Cal scoring        : mean-over-covering-windows per point (corrected 2026-11-14)
                        guard context allowed; fit rows never entered
   Stopped by        : completed all epochs
-  Elapsed           : 1.38s (0.02 min)
-  Cal scoring time  : 0.05s
+  Elapsed           : 1.39s (0.02 min)
+  Cal scoring time  : 0.03s
   Cal point scores  : 176
   Cal threshold     : 0.513500  (99th pctile of cal-point MSE)
   Cal alarm count   : 2/176

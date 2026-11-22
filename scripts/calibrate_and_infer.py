@@ -25,6 +25,8 @@ import torch.nn as nn
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT))
+from config import DATA_ROOT
 
 # ---------------------------------------------------------------------------
 # Import model definitions from their source scripts by loading only the class
@@ -134,7 +136,7 @@ def run_dev_inference(model_path: Path, results_file: Path, threshold_keyword: s
 
 
 if __name__ == "__main__":
-    DATA = ROOT / "Release_Bundle_RevD1" / "Release_Bundle_RevD1" / "I1"
+    DATA = DATA_ROOT
     DEV_CSV = DATA / "OPSSAT_nominal_dev_segments.csv"
 
     # OPSSAT 1-D autoencoder on dev set

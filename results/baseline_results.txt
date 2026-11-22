@@ -24,7 +24,7 @@ Baseline 2: PCA reconstruction error
   PCA components retained: 4 (explaining >= 95% variance)
   Calibrated threshold (99th pctile of dev scores): 0.030605
   Dev alarm rate: 3/254 = 1.18%
-  Fit time: 0.01s
+  Fit time: 0.00s
 
 --------------------------------------------------
 Baseline 3: Trivial constant/threshold detector
@@ -61,17 +61,17 @@ Stream: SMAP P-1
   Calibration rule (revised Annex D6): windows take earlier context from the
   guard, never from fit rows; only calibration points are scored.
 
-  Fit windows : 33 (stride 64)
+  Fit windows : 32 (stride 64)
   Cal windows : 319 (one per cal point, guard-context)
   [IsolationForest]
-    Threshold (99th pctile of cal-point scores): 0.062456
+    Threshold (99th pctile of cal-point scores): 0.059631
     Cal alarm count / rate: 4/319 = 1.25%
   [PCA reconstruction]
     Components (>=95% var): 5
-    Threshold (99th pctile of cal-point scores): 0.156650
+    Threshold (99th pctile of cal-point scores): 0.153941
     Cal alarm count / rate: 4/319 = 1.25%
   [Trivial detector]
-    Threshold (99th pctile of cal-point scores): 1.720557
+    Threshold (99th pctile of cal-point scores): 1.702209
     Cal alarm count / rate: 4/319 = 1.25%
 
 ------------------------------------------------------------
@@ -83,17 +83,17 @@ Stream: MSL C-1
   Calibration rule (revised Annex D6): windows take earlier context from the
   guard, never from fit rows; only calibration points are scored.
 
-  Fit windows : 24 (stride 64)
+  Fit windows : 23 (stride 64)
   Cal windows : 176 (one per cal point, guard-context)
   [IsolationForest]
-    Threshold (99th pctile of cal-point scores): 0.040320
+    Threshold (99th pctile of cal-point scores): 0.036937
     Cal alarm count / rate: 2/176 = 1.14%
   [PCA reconstruction]
     Components (>=95% var): 4
-    Threshold (99th pctile of cal-point scores): 0.040891
+    Threshold (99th pctile of cal-point scores): 0.041398
     Cal alarm count / rate: 2/176 = 1.14%
   [Trivial detector]
-    Threshold (99th pctile of cal-point scores): 1.765357
+    Threshold (99th pctile of cal-point scores): 1.717093
     Cal alarm count / rate: 2/176 = 1.14%
 
 ======================================================================

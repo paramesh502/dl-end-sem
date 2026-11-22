@@ -33,3 +33,7 @@ documentss/
 T05_I1_repo_checkpoint.zip
 22AIE304_Checkpoint_Template.docx
 22AIE304_runlog_template.csv
+
+# Large issued data CSVs (not needed in git; reproducible from raw data)
+Release_Bundle_RevD1/Release_Bundle_RevD1/I1/segments.csv
+Release_Bundle_RevD1/Release_Bundle_RevD1/I1/dataset.csv

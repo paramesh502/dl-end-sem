@@ -1,3 +1,6 @@
+# STATUS: HISTORY — this script was used in earlier study runs.
+# It scores the test set when SCORE_TEST=True (now guarded).
+# Do not run to reproduce current results; use scripts/final_test_eval.py instead.
 """
 week4_attention_autoencoder.py
 ==============================
@@ -48,7 +51,10 @@ THRESHOLD_PCT = 99.0      # calibrate threshold at 99th percentile of dev scores
 # Paths
 # ─────────────────────────────────────────────────────────────────────────────
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "Release_Bundle_RevD1" / "Release_Bundle_RevD1" / "I1"
+import sys
+sys.path.insert(0, str(ROOT))
+from config import DATA_ROOT
+DATA = DATA_ROOT
 OUT  = ROOT / "results"
 OUT.mkdir(exist_ok=True)
 
