@@ -1,27 +1,28 @@
-run_id,date,component,stop_reason,epochs,updates,best_epoch,val_metric,val_value,trainable_params,elapsed_s,commit,condition
-R01,2026-09-30,reference,epochs,30,960,28,val_reconstruction_mse,0.0000401,18833,29.18,84ad0be,opssat_nominal_only_reference
-R02,2026-10-12,baseline,classical,,,,dev_alarm_rate_pct,1.18,,0.05,384bca9,opssat_nominal_only
-R03,2026-10-12,baseline,classical,,,,dev_alarm_rate_pct,1.18,,0.00,384bca9,opssat_nominal_only
-R04,2026-10-12,baseline,classical,,,,dev_alarm_rate_pct,1.18,,0.00,384bca9,opssat_nominal_only
-R05,2026-10-12,1d,epochs,30,960,30,val_reconstruction_mse,0.000082,6353,14.22,384bca9,opssat_nominal_only
-R05b,2026-10-14,1d,epochs,,,,,,6353,,unknown,1d_autoencoder_rerun_overwrote_pt — .pt file date (14 Oct) later than R05 run date (12 Oct); rerun not logged separately at the time
-R06,2026-10-12,2d,epochs,30,960,30,val_reconstruction_mse,0.000042,18833,20.79,384bca9,opssat_nominal_only
-R06b,2026-10-24,2d,epochs,,,,,,18833,,unknown,2d_autoencoder_rerun_overwrote_pt — .pt file date (24 Oct) later than R06 run date (12 Oct)
-R07,2026-10-12,attention,epochs,30,960,28,val_reconstruction_mse,0.000790,6370,15.32,384bca9,opssat_nominal_only
-R07b,2026-10-25,attention,epochs,,,,,,6370,,unknown,attention_autoencoder_rerun_overwrote_pt — .pt file date (25 Oct) later than R07 run date (12 Oct)
-R08,2026-10-12,fusion,none,,,,,,,0.50,384bca9,opssat_nominal_only_fixed_w0.5
-R09_superseded,2026-10-12,core2,epochs,30,30,30,val_cal_reconstruction_mse,0.336588,6353,1.07,384bca9,superseded: wrong validation criterion (whole-window mean instead of cal-point mean)
-R10_superseded,2026-10-12,core2,epochs,30,30,30,val_cal_reconstruction_mse,0.089802,6353,0.36,384bca9,superseded: wrong validation criterion (whole-window mean instead of cal-point mean)
-R11,2026-10-31,core2,epochs,30,30,30,val_cal_point_mse,0.353130,6353,3.07,cacc085,smap_p1_nominal_only_corrected_cal
-R12,2026-10-31,core2,early_stop,30,30,30,val_cal_point_mse,0.067453,6353,1.83,cacc085,msl_c1_nominal_only_corrected_cal
-R13,2026-11-15,baseline,classical,,,,dev_alarm_rate_pct,1.18,,,2eb56df,opssat_final_test_eval_locked_thresholds
-R14,2026-11-15,1d,none,,,,dev_alarm_rate_pct,1.18,6353,,2eb56df,opssat_final_test_eval_locked_threshold_0.000581
-R15,2026-11-15,2d,none,,,,dev_alarm_rate_pct,1.18,18833,,2eb56df,opssat_final_test_eval_locked_threshold_0.000355
-R16,2026-11-15,attention,none,,,,dev_alarm_rate_pct,1.18,6370,,2eb56df,opssat_final_test_eval_locked_threshold_0.010338
-R17,2026-11-15,fusion,none,,,,dev_alarm_rate_pct,1.18,,,2eb56df,opssat_final_test_eval_locked_threshold_3.977751_w0.5
-R18,2026-11-15,core2,epochs,30,30,30,val_cal_point_mse,0.353130,6353,,2eb56df,smap_p1_final_test_eval_locked_threshold_1.995969
-R19,2026-11-15,core2,epochs,30,30,30,val_cal_point_mse,0.067453,6353,,2eb56df,msl_c1_final_test_eval_locked_threshold_0.513500
-R20,2026-11-22,core2,epochs,30,30,30,val_cal_point_mse,0.353130,6353,,2ffd648,smap_p1_corrected_stream_fit_phase2_correction1
-R21,2026-11-22,core2,epochs,30,30,30,val_cal_point_mse,0.067453,6353,,2ffd648,msl_c1_corrected_stream_fit_phase2_correction1
-R_baseline_v2,2026-10-31,baseline,classical,,,,,,,,cacc085,stream classical controls refit after tail-window removal, corrected covering-window calibration
-R_stride1_timing,2026-11-22,dev,none,,,,,,,,,stride-1 timing measurement only; no fit performed; uses p1_autoencoder.pt and c1_autoencoder.pt
+run_id,date,commit,component,condition,seed,n_train,epochs,updates,stop_reason,elapsed_s,cpu_s,peak_mem_mb,threads,workers,trainable_params,val_metric,val_value,best_epoch,test_scored
+R01,2026-09-30,84ad0be,reference,spectrogram_autoencoder_opssat_30sep_run,22,1019,30,960,epochs,,,420.09,6,0,18833,val_reconstruction_mse,0.0000401,28,no
+R01b,2026-10-12,384bca9,reference,spectrogram_autoencoder_opssat_12oct_rerun,22,1019,30,960,epochs,29.18,77.08,420.09,6,0,18833,val_reconstruction_mse,0.000201,30,no
+R02,2026-10-12,384bca9,baseline,isolation_forest_opssat,22,1019,,,classical,0.05,,,,0,,dev_alarm_rate_pct,1.18,,yes
+R03,2026-10-12,384bca9,baseline,pca_reconstruction_opssat,22,1019,,,classical,0.00,,,,0,,dev_alarm_rate_pct,1.18,,yes
+R04,2026-10-12,384bca9,baseline,trivial_detector_opssat,22,1019,,,classical,0.00,,,,0,,dev_alarm_rate_pct,1.18,,yes
+R05,2026-10-12,384bca9,1d,1d_conv_autoencoder_opssat,22,1019,30,960,epochs,14.22,,,1,0,6353,val_reconstruction_mse,0.000082,30,yes
+R05b,2026-10-14,,1d,1d_conv_autoencoder_opssat_rerun_overwrote_pt,22,1019,,,,,,,,1,0,6353,,,not recorded
+R06,2026-10-12,384bca9,2d,spectrogram_autoencoder_opssat,22,1019,30,960,epochs,20.79,,,1,0,18833,val_reconstruction_mse,0.000042,30,yes
+R06b,2026-10-24,,2d,spectrogram_autoencoder_opssat_rerun_overwrote_pt,22,1019,,,,,,,,1,0,18833,,,not recorded
+R07,2026-10-12,384bca9,attention,attention_autoencoder_opssat,22,1019,30,960,epochs,15.32,,,1,0,6370,val_reconstruction_mse,0.000790,28,yes
+R07b,2026-10-25,,attention,attention_autoencoder_opssat_rerun_overwrote_pt,22,1019,,,,,,,,1,0,6370,,,not recorded
+R08,2026-10-12,384bca9,fusion,fusion_1d_2d_opssat_w0.5,22,1019,,,none,0.50,,,,0,,dev_alarm_rate_pct,1.18,,yes
+R09_superseded,2026-10-12,384bca9,core2,smap_p1_wrong_guard_cap,22,32,30,30,epochs,1.07,,,,0,6353,val_cal_reconstruction_mse,0.336588,30,yes
+R10_superseded,2026-10-12,384bca9,core2,msl_c1_wrong_guard_cap,22,23,30,30,epochs,0.36,,,,0,6353,val_cal_reconstruction_mse,0.089802,30,yes
+R11_superseded,2026-10-31,cacc085,core2,smap_p1_right_aligned_wrong_val_criterion,22,32,30,30,epochs,3.07,,,,0,6353,val_cal_right_aligned_mean,0.353130,30,no
+R12_superseded,2026-10-31,cacc085,core2,msl_c1_right_aligned_wrong_val_criterion,22,23,30,30,early_stop,1.83,,,,0,6353,val_cal_right_aligned_mean,0.067453,30,no
+R_baseline_v2,2026-10-31,aae848a,baseline,stream_classical_controls_refit,22,,,,classical,,,,,0,,dev_alarm_rate_pct,,,no
+R13,2026-11-15,2eb56df,baseline,isolation_forest_opssat_final_eval,22,1019,,,classical,,,,,0,,dev_alarm_rate_pct,1.18,,yes
+R14,2026-11-15,2eb56df,1d,1d_autoencoder_opssat_final_eval,22,1019,,,none,,,,,0,6353,dev_alarm_rate_pct,1.18,,yes
+R15,2026-11-15,2eb56df,2d,spectrogram_autoencoder_opssat_final_eval,22,1019,,,none,,,,,0,18833,dev_alarm_rate_pct,1.18,,yes
+R16,2026-11-15,2eb56df,attention,attention_autoencoder_opssat_final_eval,22,1019,,,none,,,,,0,6370,dev_alarm_rate_pct,1.18,,yes
+R17,2026-11-15,2eb56df,fusion,fusion_1d_2d_opssat_final_eval,22,1019,,,none,,,,,0,,dev_alarm_rate_pct,1.18,,yes
+R18,2026-11-15,927eb76,core2,smap_p1_final_eval_locked_threshold,22,32,30,30,epochs,,,,,0,6353,val_cal_point_mse,0.353130,30,yes
+R19,2026-11-15,927eb76,core2,msl_c1_final_eval_locked_threshold,22,23,30,30,epochs,,,,,0,6353,val_cal_point_mse,0.067453,30,yes
+R20,2026-11-22,2ffd648,core2,smap_p1_corrected_covering_window_val,22,32,30,30,epochs,2.57,,,,0,6353,val_cal_point_mse,0.353130,30,no
+R21,2026-11-22,2ffd648,core2,msl_c1_corrected_covering_window_val,22,23,30,30,epochs,1.39,,,,0,6353,val_cal_point_mse,0.067453,30,no
+R_stride1_timing,2026-11-22,2ffd648,dev,stride1_timing_with_stream_states,22,,,,,,,,,,,,,not recorded,no
