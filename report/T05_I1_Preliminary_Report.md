@@ -11,7 +11,7 @@
 
 **Authors:** K Hemalatha Reddy (BL.SC.U4AIE24018), B Parameshwar Reddy (BL.SC.U4AIE24008), Jagan Sai Kumar (BL.SC.U4AIE24023)
 
-**Freeze tag `freeze`:** `260d776ef509f72fa23063c4b2dc0abc3f8620b2` *(placeholder — will be replaced after Phase 5 tagging)*
+**Freeze tag `freeze`:** `7706b5c7d3268e6e35c53b5b02001de5a7877669` *(placeholder — will be replaced after Phase 5 tagging)*
 
 ---
 
@@ -257,7 +257,7 @@ Score-level fusion of 1-D and spectrogram autoencoders yields the highest unadju
 
 ## Appendix A: Reproducibility
 
-**Freeze commit:** `260d776ef509f72fa23063c4b2dc0abc3f8620b2` *(placeholder — will be replaced after Phase 5 tagging)*
+**Freeze commit:** `7706b5c7d3268e6e35c53b5b02001de5a7877669` *(placeholder — will be replaced after Phase 5 tagging)*
 
 **Lock commit and test run date:** Commit `2eb56df`, 2026-11-15. OPSSAT-AD runs R13–R17; stream runs R18–R19.
 
