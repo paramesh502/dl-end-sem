@@ -14,6 +14,9 @@ Run from project root:
     python3 scripts/week3_1d_autoencoder.py
 """
 
+SCORE_TEST = False  # Test scoring guarded — set SCORE_TEST=True only for the final locked evaluation run
+SAVE_MODEL = False  # Model saving guarded — set SAVE_MODEL=True only when intentionally overwriting
+
 import hashlib
 import time
 from pathlib import Path
@@ -365,8 +368,11 @@ print(f"  Total elapsed: {total_elapsed:.2f}s  ({total_elapsed/60:.2f} min)")
 
 # Save model weights
 model_path = OUT / "1d_autoencoder.pt"
-torch.save(model.state_dict(), model_path)
-print(f"  Model saved : {model_path}")
+if SAVE_MODEL:
+    torch.save(model.state_dict(), model_path)
+    print(f"  Model saved : {model_path}")
+else:
+    print(f"  Model save skipped (SAVE_MODEL=False). Set SAVE_MODEL=True to overwrite.")
 
 
 # =============================================================================
@@ -443,31 +449,34 @@ print("=" * 60)
 print("  (Threshold locked. No changes allowed after seeing these numbers.)")
 print()
 
-test_pred  = (test_scores >= threshold).astype(int)
-p, r, f1, _ = precision_recall_fscore_support(
-    y_test, test_pred, average="binary", zero_division=0
-)
+if SCORE_TEST:
+    test_pred  = (test_scores >= threshold).astype(int)
+    p, r, f1, _ = precision_recall_fscore_support(
+        y_test, test_pred, average="binary", zero_division=0
+    )
 
-print(f"  Precision : {p:.4f}")
-print(f"  Recall    : {r:.4f}")
-print(f"  F1 score  : {f1:.4f}")
-print(f"  Support   : {y_test.sum()} anomalous / {(y_test==0).sum()} nominal")
-print()
+    print(f"  Precision : {p:.4f}")
+    print(f"  Recall    : {r:.4f}")
+    print(f"  F1 score  : {f1:.4f}")
+    print(f"  Support   : {y_test.sum()} anomalous / {(y_test==0).sum()} nominal")
+    print()
 
-# Comparison with baselines
-print("  Comparison with Week 2 baselines (test F1):")
-print(f"    Isolation Forest  : 0.0164")
-print(f"    PCA recon. error  : 0.0630   ← previous best")
-print(f"    Trivial detector  : 0.0164")
-print(f"    1-D Autoencoder   : {f1:.4f}   ← this model")
+    # Comparison with baselines
+    print("  Comparison with Week 2 baselines (test F1):")
+    print(f"    Isolation Forest  : 0.0164")
+    print(f"    PCA recon. error  : 0.0630   ← previous best")
+    print(f"    Trivial detector  : 0.0164")
+    print(f"    1-D Autoencoder   : {f1:.4f}   ← this model")
 
-if f1 > 0.0630:
-    print("  → 1-D autoencoder BEATS the best classical baseline.")
-elif f1 > 0.0164:
-    print("  → 1-D autoencoder beats Isolation Forest and Trivial, but not PCA.")
+    if f1 > 0.0630:
+        print("  → 1-D autoencoder BEATS the best classical baseline.")
+    elif f1 > 0.0164:
+        print("  → 1-D autoencoder beats Isolation Forest and Trivial, but not PCA.")
+    else:
+        print("  → 1-D autoencoder does not beat baselines yet.")
+        print("    (This is a valid result — report it honestly. See Annex D0.)")
 else:
-    print("  → 1-D autoencoder does not beat baselines yet.")
-    print("    (This is a valid result — report it honestly. See Annex D0.)")
+    print("  SCORE_TEST=False — test evaluation skipped.")
 
 
 # =============================================================================
@@ -524,20 +533,31 @@ log_lines += [
     f"{100*dev_alarms/len(dev_scores):.2f}% (false-alarm rate on nominal)",
     "NOTE: Dev is nominal-only. F1 undefined on dev.",
     "",
-    "--- Test results ---",
-    f"Precision         : {p:.4f}",
-    f"Recall            : {r:.4f}",
-    f"F1 score          : {f1:.4f}",
-    f"Support           : {y_test.sum()} anomalous / {(y_test==0).sum()} nominal",
-    "",
-    "--- Baseline comparison (test F1) ---",
-    "  Isolation Forest  : 0.0164",
-    "  PCA recon. error  : 0.0630",
-    "  Trivial detector  : 0.0164",
-    f"  1-D Autoencoder   : {f1:.4f}",
-    "",
-    "No test labels or test metrics were used for threshold selection.",
 ]
+
+if SCORE_TEST:
+    log_lines += [
+        "--- Test results ---",
+        f"Precision         : {p:.4f}",
+        f"Recall            : {r:.4f}",
+        f"F1 score          : {f1:.4f}",
+        f"Support           : {y_test.sum()} anomalous / {(y_test==0).sum()} nominal",
+        "",
+        "--- Baseline comparison (test F1) ---",
+        "  Isolation Forest  : 0.0164",
+        "  PCA recon. error  : 0.0630",
+        "  Trivial detector  : 0.0164",
+        f"  1-D Autoencoder   : {f1:.4f}",
+        "",
+        "No test labels or test metrics were used for threshold selection.",
+    ]
+else:
+    log_lines += [
+        "--- Test results ---",
+        "SCORE_TEST=False — test evaluation not run.",
+        "",
+        "No test labels or test metrics were used for threshold selection.",
+    ]
 
 log_path = OUT / "1d_autoencoder_results.txt"
 with open(log_path, "w") as f:

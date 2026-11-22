@@ -19,6 +19,8 @@ Run from project root:
     python3 scripts/week4_fusion.py
 """
 
+SCORE_TEST = False  # Test scoring guarded — set SCORE_TEST=True only for the final locked evaluation run
+
 from pathlib import Path
 
 import numpy as np
@@ -443,11 +445,12 @@ print(f"  Fused dev  scores : min={fused_dev_scores.min():.4f}  "
 print(f"  Fused test scores : min={fused_test_scores.min():.4f}  "
       f"max={fused_test_scores.max():.4f}  mean={fused_test_scores.mean():.4f}")
 
-# Score separation check
-fused_test_nom  = fused_test_scores[y_test == 0]
-fused_test_anom = fused_test_scores[y_test == 1]
-print(f"  Fused test nominal mean  : {fused_test_nom.mean():.4f}")
-print(f"  Fused test anomaly mean  : {fused_test_anom.mean():.4f}")
+# Score separation check — guarded because it uses test labels
+if SCORE_TEST:
+    fused_test_nom  = fused_test_scores[y_test == 0]
+    fused_test_anom = fused_test_scores[y_test == 1]
+    print(f"  Fused test nominal mean  : {fused_test_nom.mean():.4f}")
+    print(f"  Fused test anomaly mean  : {fused_test_anom.mean():.4f}")
 
 
 # =============================================================================
@@ -479,15 +482,18 @@ print("=" * 60)
 print("  (Threshold locked. No changes after seeing these numbers.)")
 print()
 
-test_pred = (fused_test_scores >= threshold).astype(int)
-p, r, f1, _ = precision_recall_fscore_support(
-    y_test, test_pred, average="binary", zero_division=0
-)
+if SCORE_TEST:
+    test_pred = (fused_test_scores >= threshold).astype(int)
+    p, r, f1, _ = precision_recall_fscore_support(
+        y_test, test_pred, average="binary", zero_division=0
+    )
 
-print(f"  Precision : {p:.4f}")
-print(f"  Recall    : {r:.4f}")
-print(f"  F1 score  : {f1:.4f}")
-print(f"  Support   : {y_test.sum()} anomalous / {(y_test==0).sum()} nominal")
+    print(f"  Precision : {p:.4f}")
+    print(f"  Recall    : {r:.4f}")
+    print(f"  F1 score  : {f1:.4f}")
+    print(f"  Support   : {y_test.sum()} anomalous / {(y_test==0).sum()} nominal")
+else:
+    print("  SCORE_TEST=False — test evaluation skipped.")
 
 
 # =============================================================================
@@ -520,16 +526,19 @@ print(f"    Trivial detector  : 0.0164")
 print(f"    1-D Autoencoder   : 0.1417  (no-attention ablation)")
 print(f"    2-D Autoencoder   : 0.1311")
 print(f"    Attention AE      : {attn_str}")
-print(f"    Fusion (1D+2D)    : {f1:.4f}   ← this model")
-print()
+if SCORE_TEST:
+    print(f"    Fusion (1D+2D)    : {f1:.4f}   ← this model")
+    print()
 
-if f1 > 0.1417:
-    print("  → Fusion BEATS the 1-D autoencoder (previous best).")
-elif f1 > 0.0630:
-    print("  → Fusion beats classical baselines, but not 1-D autoencoder.")
+    if f1 > 0.1417:
+        print("  → Fusion BEATS the 1-D autoencoder (previous best).")
+    elif f1 > 0.0630:
+        print("  → Fusion beats classical baselines, but not 1-D autoencoder.")
+    else:
+        print("  → Fusion does not beat baselines yet.")
+        print("    (This is a valid result — report it honestly.)")
 else:
-    print("  → Fusion does not beat baselines yet.")
-    print("    (This is a valid result — report it honestly.)")
+    print(f"    Fusion (1D+2D)    : (SCORE_TEST=False — not evaluated)")
 
 
 # =============================================================================
@@ -583,23 +592,34 @@ log_lines = [
     f"{100*dev_alarms/len(fused_dev_scores):.2f}% (false-alarm rate on nominal)",
     "NOTE: Dev is nominal-only. F1 undefined on dev.",
     "",
-    "--- Test results ---",
-    f"Precision         : {p:.4f}",
-    f"Recall            : {r:.4f}",
-    f"F1 score          : {f1:.4f}",
-    f"Support           : {y_test.sum()} anomalous / {(y_test==0).sum()} nominal",
-    "",
-    "--- Comparison table (test F1) ---",
-    "  Isolation Forest  : 0.0164",
-    "  PCA recon. error  : 0.0630",
-    "  Trivial detector  : 0.0164",
-    "  1-D Autoencoder   : 0.1417  (no-attention ablation)",
-    "  2-D Autoencoder   : 0.1311",
-    f"  Attention AE      : {attn_str}",
-    f"  Fusion (1D+2D)    : {f1:.4f}   <- this model",
-    "",
-    "No test labels or test metrics were used for threshold selection.",
 ]
+
+if SCORE_TEST:
+    log_lines += [
+        "--- Test results ---",
+        f"Precision         : {p:.4f}",
+        f"Recall            : {r:.4f}",
+        f"F1 score          : {f1:.4f}",
+        f"Support           : {y_test.sum()} anomalous / {(y_test==0).sum()} nominal",
+        "",
+        "--- Comparison table (test F1) ---",
+        "  Isolation Forest  : 0.0164",
+        "  PCA recon. error  : 0.0630",
+        "  Trivial detector  : 0.0164",
+        "  1-D Autoencoder   : 0.1417  (no-attention ablation)",
+        "  2-D Autoencoder   : 0.1311",
+        f"  Attention AE      : {attn_str}",
+        f"  Fusion (1D+2D)    : {f1:.4f}   <- this model",
+        "",
+        "No test labels or test metrics were used for threshold selection.",
+    ]
+else:
+    log_lines += [
+        "--- Test results ---",
+        "SCORE_TEST=False — test evaluation not run.",
+        "",
+        "No test labels or test metrics were used for threshold selection.",
+    ]
 
 log_path = OUT / "fusion_results.txt"
 log_path.write_text("\n".join(log_lines) + "\n")

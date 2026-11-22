@@ -22,6 +22,9 @@ Run from project root:
     python3 scripts/week3_2d_autoencoder.py
 """
 
+SCORE_TEST = False  # Test scoring guarded — set SCORE_TEST=True only for the final locked evaluation run
+SAVE_MODEL = False  # Model saving guarded — set SAVE_MODEL=True only when intentionally overwriting
+
 import time
 from pathlib import Path
 
@@ -359,8 +362,11 @@ print(f"  Best val loss : {best_val_loss:.6f}")
 print(f"  Total elapsed : {total_elapsed:.2f}s  ({total_elapsed/60:.2f} min)")
 
 model_path = OUT / "2d_autoencoder.pt"
-torch.save(model.state_dict(), model_path)
-print(f"  Model saved   : {model_path}")
+if SAVE_MODEL:
+    torch.save(model.state_dict(), model_path)
+    print(f"  Model saved   : {model_path}")
+else:
+    print(f"  Model save skipped (SAVE_MODEL=False). Set SAVE_MODEL=True to overwrite.")
 
 
 # =============================================================================
@@ -420,35 +426,38 @@ print("=" * 60)
 print("STEP 10: Test evaluation")
 print("=" * 60)
 
-test_pred = (test_scores >= threshold).astype(int)
-p, r, f1, _ = precision_recall_fscore_support(
-    y_test, test_pred, average="binary", zero_division=0
-)
+if SCORE_TEST:
+    test_pred = (test_scores >= threshold).astype(int)
+    p, r, f1, _ = precision_recall_fscore_support(
+        y_test, test_pred, average="binary", zero_division=0
+    )
 
-print(f"  Precision : {p:.4f}")
-print(f"  Recall    : {r:.4f}")
-print(f"  F1 score  : {f1:.4f}")
-print(f"  Support   : {y_test.sum()} anomalous / {(y_test==0).sum()} nominal")
+    print(f"  Precision : {p:.4f}")
+    print(f"  Recall    : {r:.4f}")
+    print(f"  F1 score  : {f1:.4f}")
+    print(f"  Support   : {y_test.sum()} anomalous / {(y_test==0).sum()} nominal")
 
-# Load 1-D result for comparison
-f1_1d = None
-results_1d = OUT / "1d_autoencoder_results.txt"
-if results_1d.exists():
-    for line in results_1d.read_text().splitlines():
-        if "F1 score" in line and ":" in line:
-            try:
-                f1_1d = float(line.split(":")[-1].strip())
-            except ValueError:
-                pass
+    # Load 1-D result for comparison
+    f1_1d = None
+    results_1d = OUT / "1d_autoencoder_results.txt"
+    if results_1d.exists():
+        for line in results_1d.read_text().splitlines():
+            if "F1 score" in line and ":" in line:
+                try:
+                    f1_1d = float(line.split(":")[-1].strip())
+                except ValueError:
+                    pass
 
-print()
-print("  Comparison table (test F1):")
-print(f"    Isolation Forest  : 0.0164")
-print(f"    PCA recon. error  : 0.0630")
-print(f"    Trivial detector  : 0.0164")
-if f1_1d is not None:
-    print(f"    1-D Autoencoder   : {f1_1d:.4f}")
-print(f"    2-D Autoencoder   : {f1:.4f}   ← this model")
+    print()
+    print("  Comparison table (test F1):")
+    print(f"    Isolation Forest  : 0.0164")
+    print(f"    PCA recon. error  : 0.0630")
+    print(f"    Trivial detector  : 0.0164")
+    if f1_1d is not None:
+        print(f"    1-D Autoencoder   : {f1_1d:.4f}")
+    print(f"    2-D Autoencoder   : {f1:.4f}   ← this model")
+else:
+    print("  SCORE_TEST=False — test evaluation skipped.")
 
 
 # =============================================================================
@@ -502,22 +511,33 @@ log_lines += [
     f"Dev alarm rate    : {dev_alarms}/{len(dev_scores)} = "
     f"{100*dev_alarms/len(dev_scores):.2f}%",
     "",
-    "--- Test results ---",
-    f"Precision         : {p:.4f}",
-    f"Recall            : {r:.4f}",
-    f"F1 score          : {f1:.4f}",
-    f"Support           : {y_test.sum()} anom / {(y_test==0).sum()} nom",
-    "",
-    "--- Comparison (test F1) ---",
-    "  Isolation Forest  : 0.0164",
-    "  PCA recon. error  : 0.0630",
-    "  Trivial detector  : 0.0164",
 ]
-if f1_1d is not None:
-    log_lines.append(f"  1-D Autoencoder   : {f1_1d:.4f}")
-log_lines.append(f"  2-D Autoencoder   : {f1:.4f}")
-log_lines.append("")
-log_lines.append("No test labels or test metrics were used for threshold selection.")
+
+if SCORE_TEST:
+    log_lines += [
+        "--- Test results ---",
+        f"Precision         : {p:.4f}",
+        f"Recall            : {r:.4f}",
+        f"F1 score          : {f1:.4f}",
+        f"Support           : {y_test.sum()} anom / {(y_test==0).sum()} nom",
+        "",
+        "--- Comparison (test F1) ---",
+        "  Isolation Forest  : 0.0164",
+        "  PCA recon. error  : 0.0630",
+        "  Trivial detector  : 0.0164",
+    ]
+    if f1_1d is not None:
+        log_lines.append(f"  1-D Autoencoder   : {f1_1d:.4f}")
+    log_lines.append(f"  2-D Autoencoder   : {f1:.4f}")
+    log_lines.append("")
+    log_lines.append("No test labels or test metrics were used for threshold selection.")
+else:
+    log_lines += [
+        "--- Test results ---",
+        "SCORE_TEST=False — test evaluation not run.",
+        "",
+        "No test labels or test metrics were used for threshold selection.",
+    ]
 
 log_path = OUT / "2d_autoencoder_results.txt"
 log_path.write_text("\n".join(log_lines) + "\n")

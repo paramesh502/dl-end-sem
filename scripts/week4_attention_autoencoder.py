@@ -15,6 +15,8 @@ Run from project root:
     python3 scripts/week4_attention_autoencoder.py
 """
 
+SCORE_TEST = False  # Test scoring guarded — set SCORE_TEST=True only for the final locked evaluation run
+
 import time
 from pathlib import Path
 
@@ -455,36 +457,39 @@ print("=" * 60)
 print("  (Threshold locked. No changes allowed after seeing these numbers.)")
 print()
 
-test_pred  = (test_scores >= threshold).astype(int)
-p, r, f1, _ = precision_recall_fscore_support(
-    y_test, test_pred, average="binary", zero_division=0
-)
+if SCORE_TEST:
+    test_pred  = (test_scores >= threshold).astype(int)
+    p, r, f1, _ = precision_recall_fscore_support(
+        y_test, test_pred, average="binary", zero_division=0
+    )
 
-print(f"  Precision : {p:.4f}")
-print(f"  Recall    : {r:.4f}")
-print(f"  F1 score  : {f1:.4f}")
-print(f"  Support   : {y_test.sum()} anomalous / {(y_test==0).sum()} nominal")
-print()
+    print(f"  Precision : {p:.4f}")
+    print(f"  Recall    : {r:.4f}")
+    print(f"  F1 score  : {f1:.4f}")
+    print(f"  Support   : {y_test.sum()} anomalous / {(y_test==0).sum()} nominal")
+    print()
 
-# ── Comparison table ─────────────────────────────────────────────────────────
-ABLATION_F1 = 0.1417   # Week 3 1-D Autoencoder (no-attention ablation baseline)
+    # ── Comparison table ─────────────────────────────────────────────────────────
+    ABLATION_F1 = 0.1417   # Week 3 1-D Autoencoder (no-attention ablation baseline)
 
-print("  Comparison table (test F1):")
-print(f"    Isolation Forest  : 0.0164")
-print(f"    PCA recon. error  : 0.0630")
-print(f"    1-D Autoencoder   : {ABLATION_F1:.4f}  (no-attention ablation)")
-print(f"    2-D Autoencoder   : 0.1311")
-print(f"    Attention AE      : {f1:.4f}  ← this model")
-print(f"    Fusion (1D+2D)    : (computed in next script)")
-print()
+    print("  Comparison table (test F1):")
+    print(f"    Isolation Forest  : 0.0164")
+    print(f"    PCA recon. error  : 0.0630")
+    print(f"    1-D Autoencoder   : {ABLATION_F1:.4f}  (no-attention ablation)")
+    print(f"    2-D Autoencoder   : 0.1311")
+    print(f"    Attention AE      : {f1:.4f}  ← this model")
+    print(f"    Fusion (1D+2D)    : (computed in next script)")
+    print()
 
-delta = f1 - ABLATION_F1
-if delta > 0:
-    print(f"  → Attention AE improves over no-attention ablation by +{delta:.4f} F1.")
-elif delta < 0:
-    print(f"  → Attention AE is below the no-attention ablation by {delta:.4f} F1.")
+    delta = f1 - ABLATION_F1
+    if delta > 0:
+        print(f"  → Attention AE improves over no-attention ablation by +{delta:.4f} F1.")
+    elif delta < 0:
+        print(f"  → Attention AE is below the no-attention ablation by {delta:.4f} F1.")
+    else:
+        print(f"  → Attention AE matches the no-attention ablation.")
 else:
-    print(f"  → Attention AE matches the no-attention ablation.")
+    print("  SCORE_TEST=False — test evaluation skipped.")
 
 
 # =============================================================================
@@ -541,22 +546,33 @@ log_lines += [
     f"{100*dev_alarms/len(dev_scores):.2f}% (false-alarm rate on nominal)",
     "NOTE: Dev is nominal-only. F1 undefined on dev.",
     "",
-    "--- Test results ---",
-    f"Precision         : {p:.4f}",
-    f"Recall            : {r:.4f}",
-    f"F1 score          : {f1:.4f}",
-    f"Support           : {y_test.sum()} anomalous / {(y_test==0).sum()} nominal",
-    "",
-    "--- Comparison table (test F1) ---",
-    "  Isolation Forest  : 0.0164",
-    "  PCA recon. error  : 0.0630",
-    f"  1-D Autoencoder   : {ABLATION_F1:.4f}  (no-attention ablation)",
-    "  2-D Autoencoder   : 0.1311",
-    f"  Attention AE      : {f1:.4f}  <- this model",
-    "  Fusion (1D+2D)    : (computed in next script)",
-    "",
-    "No test labels or test metrics were used for threshold selection.",
 ]
+
+if SCORE_TEST:
+    log_lines += [
+        "--- Test results ---",
+        f"Precision         : {p:.4f}",
+        f"Recall            : {r:.4f}",
+        f"F1 score          : {f1:.4f}",
+        f"Support           : {y_test.sum()} anomalous / {(y_test==0).sum()} nominal",
+        "",
+        "--- Comparison table (test F1) ---",
+        "  Isolation Forest  : 0.0164",
+        "  PCA recon. error  : 0.0630",
+        f"  1-D Autoencoder   : {ABLATION_F1:.4f}  (no-attention ablation)",
+        "  2-D Autoencoder   : 0.1311",
+        f"  Attention AE      : {f1:.4f}  <- this model",
+        "  Fusion (1D+2D)    : (computed in next script)",
+        "",
+        "No test labels or test metrics were used for threshold selection.",
+    ]
+else:
+    log_lines += [
+        "--- Test results ---",
+        "SCORE_TEST=False — test evaluation not run.",
+        "",
+        "No test labels or test metrics were used for threshold selection.",
+    ]
 
 log_path = OUT / "attention_autoencoder_results.txt"
 with open(log_path, "w") as fh:
