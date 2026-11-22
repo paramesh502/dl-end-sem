@@ -1,0 +1,130 @@
+% 22AIE304 Deep Learning -- end-semester project report template
+% Use for both the preliminary report (Sunday 22 November 2026; no page limit)
+% and the final report (Thursday 3 December 2026; main body at most 8 pages).
+% Main body = from the title to the end of Section VII (Conclusion).
+% Not counted: references, Contributions, Appendix A (<= 2 pages), Appendix B (<= 4 pages).
+% The three limits apply to the final report only. We do not read beyond page 8 of the main body,
+% page 2 of Appendix A or page 4 of Appendix B. Formatting and writing style are not marked.
+% Add or remove author lines to match your team.
+% File names: T<team>_<card>_Preliminary_Report.pdf and T<team>_<card>_Final_Report.pdf
+\documentclass[conference,a4paper]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{url}
+\usepackage{cite}
+
+% Replace the bracketed text everywhere, then delete these guidance paragraphs.
+\newcommand{\guide}[1]{\textit{[#1]}}
+
+\begin{document}
+
+\title{[Project title]\\[2pt]\large 22AIE304 Deep Learning --- Team [nn], Card [X0]}
+
+\author{\IEEEauthorblockN{[Member 1] ([roll no.]), [Member 2] ([roll no.]), [Member 3] ([roll no.])} % add or remove members
+\IEEEauthorblockA{School of Computing, Amrita Vishwa Vidyapeetham, Bengaluru\\
+Freeze tag \texttt{freeze}: \texttt{[full 40-character commit hash]}\\
+Final tag \texttt{final}: \texttt{[final report only: full commit hash]}}}
+
+\maketitle
+
+\begin{abstract}
+\guide{At most 150 words: the question, the protocol (split unit), the headline result with its support, and what it does and does not show.}
+\end{abstract}
+
+\section{Introduction and question}
+\guide{Your card's research question in one or two sentences. The claim your split can support, and the claim it cannot (for example within-recording, unseen lot, unseen scene, unseen region). Why the question matters in the domain, with domain references.}
+
+\section{Data and split}
+\guide{Dataset, version or commit, and file hashes. Transferred and retained bytes, separately. The split unit and protocol your card names. The derived-sample check, and the check of the dataset's own published split. Support in each partition: samples and independent units, and per class or event where your metric needs it.}
+
+\begin{table}[t]
+\centering
+\caption{Partitions and support (example layout).}
+\label{tab:split}
+\begin{tabular}{lrrr}
+\toprule
+Partition & Samples & Independent units & Classes / events \\
+\midrule
+Train      & [n] & [n] & [n] \\
+Validation & [n] & [n] & [n] \\
+Test       & [n] & [n] & [n] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Methods}
+\guide{One subsection per required component, each with enough detail to reproduce it.}
+\subsection{Non-DL baseline}
+\guide{Inputs or features, the baseline model or rule and its settings, and how any settings were chosen on validation.}
+\subsection{Signal-side model (CO3)}
+\guide{Representation, architecture, trainable parameters.}
+\subsection{Image-side model (CO4)}
+\guide{Representation, architecture, trainable parameters.}
+\subsection{Attention and its ablation}
+\guide{Where attention sits (Annex D0 host) and the matched no-attention model.}
+\subsection{Fusion}
+\guide{The two-model fusion named on your card: its partners, rule and weight as Annex D0 prescribes for your card. Where the weight is selected, it is one global weight from \{0, 0.25, 0.5, 0.75, 1\} chosen on validation, ties to the weight closest to 0.5. I1 uses a fixed 0.5.}
+\subsection{Training protocol}
+\guide{Annex D0 limits, early stopping, checkpoint selection on validation, seeds, machine and threads.}
+
+\section{Results}
+\guide{Give the support behind every number. Do not claim statistical significance unless your card specifies a procedure.}
+\subsection{Each side's model on the reference setting}
+\guide{Full results for the CO3 and CO4 models on your card's reference setting.}
+\subsection{Core experiment 1}
+\guide{As your card defines it.}
+\subsection{Core experiment 2}
+\guide{As your card defines it.}
+\subsection{Attention ablation and fusion}
+\guide{Results with support.}
+\subsection{The final test evaluation and any earlier test results}
+\guide{The final test evaluation: run once, after every study choice was committed; give the lock commit, the date it was run and the run IDs evaluated. Any test results seen before it: their runs and dates (``date unverified'' where that has been accepted), reported beside the final results (Handout \S14). If none were seen, say so. Keep any audit order your card prescribes.}
+
+\begin{table}[t]
+\centering
+\caption{Main results on [partition] (example layout).}
+\label{tab:results}
+\begin{tabular}{lrrr}
+\toprule
+System & [Metric] & [Metric] & Support \\
+\midrule
+Baseline        & [x] & [x] & [n] \\
+Signal-side     & [x] & [x] & [n] \\
+Image-side      & [x] & [x] & [n] \\
+Attention       & [x] & [x] & [n] \\
+Fusion          & [x] & [x] & [n] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Error analysis}
+\guide{Where and why the models fail, with examples or per-class evidence.}
+
+\section{Limitations}
+\guide{What your protocol and results do not show; single-run limits; any departure from your card, with its reason.}
+
+\section{Conclusion}
+\guide{The answer to your question, positive or negative. A rigorous negative result is a complete result and is marked on the same rubric as a positive one (Handout \S9).}
+
+% ---------------- End of main body (at most 8 pages) ----------------
+
+\bibliographystyle{IEEEtran}
+\nocite{example2024} % placeholder: delete this line, and the example entry in references.bib, before you export
+\bibliography{references}
+% At least 10 references, at least 4 domain-specific and not deep-learning papers.
+
+\section*{Contributions}
+\guide{One line per member: what each did, and the owner and reviewer of each required component.}
+
+\appendices
+\section{Reproducibility (required; final report: at most 2 pages)}
+\guide{Preliminary report: the \texttt{freeze} commit hash. Final report: the \texttt{freeze} and \texttt{final} hashes. Tag the commit first, then write its hash into the PDF you upload. The lock commit and date of the final test evaluation. The commands that reproduce every reported number, from data to tables; the environment (packages and versions, machine, threads); data hashes; where the run log is; a compute summary against the 24-hour budget, with superseded fits counted; and any post-freeze fixes, with numbers before and after. Numbers at the freeze reproduce from the \texttt{freeze} tag; a post-freeze bug fix reproduces from the \texttt{final} tag, with both sets of numbers kept.}
+
+\section{Supplement (optional; final report: at most 4 pages)}
+\guide{Extra tables or figures. Every marked result must also be in the main body.}
+
+\end{document}

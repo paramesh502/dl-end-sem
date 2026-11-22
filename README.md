@@ -79,7 +79,11 @@ requirements.txt   Pinned Python dependencies
 
 ---
 
-## Key results (OPSSAT-AD test set — 113 anomalous / 416 nominal)
+## Key results — Earlier test results (seen 2026-10-12, before freeze)
+
+> **Note:** Test results listed below were first seen on 2026-10-12, before the results freeze. Final frozen results are in results/.
+
+### Key results (OPSSAT-AD test set — 113 anomalous / 416 nominal)
 
 | Method | F1 |
 |---|---|
