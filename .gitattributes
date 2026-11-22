@@ -1,0 +1,4 @@
+# Exclude large issued data files from git archive (zip export)
+Release_Bundle_RevD2/I1/*.npy export-ignore
+Release_Bundle_RevD2/I1/OPSSAT_nominal_dev_segments.csv export-ignore
+Release_Bundle_RevD1/Release_Bundle_RevD1/I1/OPSSAT_nominal_dev_segments.csv export-ignore
