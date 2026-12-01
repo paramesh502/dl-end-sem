@@ -416,11 +416,11 @@ def standardise(scores: np.ndarray, median_val: float, iqr_val: float) -> np.nda
 # Fit on DEV — never on test
 median_1d = float(np.median(dev_scores_1d))
 iqr_1d    = float(np.percentile(dev_scores_1d, 75) - np.percentile(dev_scores_1d, 25))
-iqr_1d    = max(iqr_1d, 1)
+iqr_1d    = iqr_1d if iqr_1d > 0 else 1.0
 
 median_2d = float(np.median(dev_scores_2d))
 iqr_2d    = float(np.percentile(dev_scores_2d, 75) - np.percentile(dev_scores_2d, 25))
-iqr_2d    = max(iqr_2d, 1)
+iqr_2d    = iqr_2d if iqr_2d > 0 else 1.0
 
 print(f"  1-D : median={median_1d:.6f}  IQR={iqr_1d:.6f}")
 print(f"  2-D : median={median_2d:.6f}  IQR={iqr_2d:.6f}")

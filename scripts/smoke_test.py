@@ -387,8 +387,9 @@ try:
 
     # Normalise with dev median/IQR (Annex D6)
     def norm(scores, ref):
-        med = np.median(ref); iqr = np.percentile(ref,75)-np.percentile(ref,25) or 1
-        return (scores - med) / iqr
+        med = np.median(ref); iqr = np.percentile(ref,75)-np.percentile(ref,25)
+        scale = iqr if iqr > 0 else 1.0
+        return (scores - med) / scale
 
     fused_dev  = 0.5*norm(s1d_dev, s1d_dev)   + 0.5*norm(s2d_dev, s2d_dev)
     fused_test = 0.5*norm(s1d_test, s1d_dev)  + 0.5*norm(s2d_test, s2d_dev)

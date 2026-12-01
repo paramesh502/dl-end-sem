@@ -19,6 +19,7 @@ Run from project root:
 """
 
 SCORE_TEST = False  # Test scoring guarded — set SCORE_TEST=True only for the final locked evaluation run
+SAVE_MODEL = False  # Model saving guarded — set SAVE_MODEL=True only when intentionally overwriting
 
 import time
 from pathlib import Path
@@ -384,8 +385,11 @@ print(f"  Total elapsed: {total_elapsed:.2f}s  ({total_elapsed/60:.2f} min)")
 
 # Save model weights
 model_path = OUT / "attention_autoencoder.pt"
-torch.save(model.state_dict(), model_path)
-print(f"  Model saved : {model_path}")
+if SAVE_MODEL:
+    torch.save(model.state_dict(), model_path)
+    print(f"  Model saved : {model_path}")
+else:
+    print(f"  Model save skipped (SAVE_MODEL=False). Set SAVE_MODEL=True to overwrite.")
 
 
 # =============================================================================
