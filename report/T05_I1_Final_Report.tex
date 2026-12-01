@@ -1,0 +1,679 @@
+% 22AIE304 Deep Learning -- Final Report
+% Team 05, Card I1
+% File: T05_I1_Final_Report.tex
+\documentclass[conference,a4paper]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{url}
+\usepackage{cite}
+\usepackage{multirow}
+
+\begin{document}
+
+\title{Autoencoder-Based Anomaly Detection on Satellite Telemetry:\\
+1-D, Spectrogram, Attention and Fusion Models\\[2pt]
+\large 22AIE304 Deep Learning --- Team 05, Card I1}
+
+\author{%
+\IEEEauthorblockN{K Hemalatha Reddy (BL.SC.U4AIE24018),
+                  B Parameshwar Reddy (BL.SC.U4AIE24008),
+                  Jagan Sai Kumar (BL.SC.U4AIE24023)}
+\IEEEauthorblockA{School of Computing, Amrita Vishwa Vidyapeetham, Bengaluru\\
+Freeze tag \texttt{freeze}: \texttt{9fc39ac705cb85755e8316a0a14bc7e1a4857c6b}\\
+Final tag \texttt{final}: \textit{(assigned at submission)}}}
+
+\maketitle
+
+\begin{abstract}
+We study unsupervised anomaly detection on satellite telemetry using the OPSSAT-AD
+dataset \cite{ruszczak2025opssatad} and two SMAP/MSL streams (P-1, C-1)
+\cite{hundman2018detecting}. The split unit is a telemetry fragment
+(OPSSAT-AD) or a time-series point (SMAP/MSL). Four neural detectors and three
+classical baselines are compared under a fully locked threshold: a 1-D convolutional
+autoencoder (6{,}353 params), a spectrogram autoencoder (18{,}833 params), an attention
+autoencoder (6{,}370 params), and their score-level fusion. OPSSAT-AD is a univariate
+dataset (one channel per fragment). On the OPSSAT-AD test set
+(113 anomalous / 416 nominal fragments), fusion achieves the best F1 of 0.1875
+(P\,=\,0.80, R\,=\,0.11), while adding a temporal attention block to the 1-D autoencoder
+reduces F1 by 0.094. On SMAP P-1, neural unadjusted F1 is 0.0168; on MSL C-1 it
+is 0.2708. Results are reported on a single locked test run; no tuning was performed on
+test labels.
+\end{abstract}
+
+% ----------------------------------------------------------------
+\section{Introduction and Question}
+% ----------------------------------------------------------------
+
+Spacecraft health monitoring requires reliable anomaly detection on univariate
+telemetry fragments, where labelled anomalies are rare and engineers need low
+false-alarm rates. Our research question (Card I1) is: \emph{whether a trivial
+detector reproduces SMAP/MSL performance, and whether conclusions change on
+OPSSAT-AD}. A secondary question is whether combining a 1-D convolutional
+autoencoder with a spectrogram autoencoder improves unsupervised anomaly detection,
+and whether a temporal attention mechanism further improves detection.
+
+OPSSAT-AD is a univariate dataset: each fragment is a single-channel telemetry
+excerpt. The split is performed at the fragment level for OPSSAT-AD and at the
+time-series level for SMAP/MSL, so the results support claims about performance
+on unseen fragments from the same OPS-SAT recording and on unseen time steps from
+the same P-1 and C-1 channels. The split does not support claims about unseen
+satellite platforms, unseen orbit conditions, or unseen sensor types.
+
+Benchmarking time-series anomaly detectors is known to be difficult: Wu and Keogh
+\cite{wu2021current} show that many published benchmarks inflate scores through
+point-adjusted F1 and trivially solvable label patterns. We therefore report both
+unadjusted F1 (primary metric) and point-adjusted F1 (audit only), following the
+advice of Tatbul et al.\ \cite{tatbul2018precision}. Schmidl et al.\
+\cite{schmidl2022anomaly} provide a comprehensive survey of anomaly detection
+evaluation pitfalls, and Blazquez-Garcia et al.\ \cite{blazquez2021review} review
+time-series anomaly detection broadly.
+
+% ----------------------------------------------------------------
+\section{Data and Split}
+% ----------------------------------------------------------------
+
+\subsection{OPSSAT-AD}
+
+The OPSSAT-AD dataset \cite{ruszczak2025opssatad} contains 2{,}123 telemetry
+fragments collected from ESA's OPS-SAT spacecraft. Each fragment is a
+variable-length univariate time series extracted from the same recording; fragments
+are labelled nominal or anomalous. We use the dataset as distributed on Zenodo
+(DOI~10.5281/zenodo.12588359, accessed 2026-09-30, licence CC BY 4.0,
+transferred bytes 30{,}379{,}311~B, retained $\approx$22.7~MB). Each fragment is
+an independent contiguous segment; no fragment is derived from another. The
+dataset's published train/test split was used as issued.
+
+Split protocol (Handout \S14, Card I1): the dataset provides a train/test split.
+Within the training set, 254 of 1{,}273 nominal training fragments (20\%) are
+reserved as development by sorting segment IDs by SHA-256(22|id) and taking the
+first $\lfloor 20\% \rfloor$. The 321 anomalous training fragments are excluded
+from the nominal-only core. Exact counts are shown in
+Table~\ref{tab:opssat_split}.
+
+\begin{table}[t]
+\centering
+\caption{OPSSAT-AD partitions (fit and dev are nominal only;
+test has both classes).}
+\label{tab:opssat_split}
+\begin{tabular}{lrrr}
+\toprule
+Partition & Fragments & Nominal & Anomalous \\
+\midrule
+Fitting      & 1{,}019 & 1{,}019 &   0 \\
+Development  &   254   &   254   &   0 \\
+Test         &   529   &   416   & 113 \\
+Excluded     &   321   & ---     & --- \\
+\midrule
+Total        & 2{,}123 &         &     \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each fragment is resampled to 256 samples before training. Preprocessing
+statistics (mean, standard deviation) are computed from the fitting partition only
+and applied without change to development and test fragments.
+
+\subsection{SMAP/MSL}
+
+We use two streams from the SMAP/MSL benchmark \cite{hundman2018detecting}:
+the SMAP channel P-1 and the MSL channel C-1. The test sets are the full
+published test files: 8{,}505 steps for P-1 and 2{,}264 steps for C-1.
+
+For each stream the split follows the issued file \texttt{T05\_I1\_smap\_msl.csv}:
+80\% of the stream is used for fitting, a 256-step guard separates fit from
+calibration, and the full published test set is reserved. Exact boundaries
+are shown in Table~\ref{tab:stream_split}.
+
+\begin{table}[t]
+\centering
+\caption{SMAP/MSL stream partitions.}
+\label{tab:stream_split}
+\begin{tabular}{lrrrr}
+\toprule
+Stream & Fit end & Guard end & Cal start & Cal pts \\
+\midrule
+P-1 & 2{,}297 & 2{,}553 & 2{,}553 & 319 \\
+C-1 & 1{,}726 & 1{,}982 & 1{,}982 & 176 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The 319 P-1 and 176 C-1 calibration points are scored under the corrected
+covering-window mean protocol (see Section~\ref{sec:corrections}).
+
+% ----------------------------------------------------------------
+\section{Methods}
+% ----------------------------------------------------------------
+
+\subsection{1-D Convolutional Autoencoder (Signal-side, CO3)}
+
+The 1-D convolutional autoencoder takes a 256-sample fragment (1 channel) as
+input. Encoder: Conv1d($1\to16$, $k=3$, pad=1) + ReLU + MaxPool1d(2);
+Conv1d($16\to32$, $k=3$, pad=1) + ReLU + MaxPool1d(2);
+Conv1d($32\to16$, $k=3$, pad=1) + ReLU; bottleneck shape (batch, 16, 64).
+Decoder: Conv1d($16\to32$, $k=3$, pad=1) + ReLU + Upsample($2\times$);
+Conv1d($32\to16$, $k=3$, pad=1) + ReLU + Upsample($2\times$);
+Conv1d($16\to1$, $k=3$, pad=1). No Tanh activation, no stride-2 convolution.
+Total trainable parameters: \textbf{6{,}353}.
+
+\subsection{Spectrogram Autoencoder (Image-side, CO4)}
+
+The spectrogram autoencoder converts each 256-sample fragment to a 2-D
+short-time Fourier transform log-magnitude map (nperseg=64, noverlap=32,
+nfft=64), producing shape $(1, 33, 7)$ --- 33 frequency bins and 7 time frames.
+Encoder: 3 Conv2d layers (channels $1\to16\to32\to16$, $k=3$, pad=1, stride=1)
+each followed by ReLU. Decoder: 3 Conv2d layers (channels $16\to32\to16\to1$,
+$k=3$, pad=1, stride=1) each followed by ReLU except the last. No pooling, no
+transposed convolution, no striding. Total trainable parameters: \textbf{18{,}833}.
+
+\subsection{Attention Autoencoder and Its Ablation}
+
+The attention autoencoder augments the 1-D autoencoder with temporal soft
+attention at the bottleneck. At the bottleneck tensor (batch, 16, 64), a
+Linear($16\to1$) layer produces one scalar per time step; softmax normalises
+these 64 weights; the bottleneck tensor is multiplied element-wise by the
+broadcast attention weights. This is attention over the 64 time steps, not
+channel reweighting. The 17 additional parameters are the Linear(16,1) layer
+(16 weights + 1 bias). Total: \textbf{6{,}370 parameters}.
+
+The ablation pair is: 1-D AE (no attention, 6{,}353 params) vs.\ Attention AE
+(6{,}370 params), all other settings equal.
+
+\subsection{Fusion}
+
+Score-level fusion combines the 1-D and spectrogram autoencoders at a fixed
+equal weight of 0.5 (prescribed by Annex D6 for Card I1). Each model's raw
+mean-squared reconstruction error is standardised using the median and
+interquartile range (IQR) of its development scores, computed on nominal
+development fragments only:
+
+\begin{equation}
+s_\text{fused} = 0.5 \cdot \frac{s_{1D} - \tilde{m}_{1D}}{\text{IQR}_{1D}}
+               + 0.5 \cdot \frac{s_{2D} - \tilde{m}_{2D}}{\text{IQR}_{2D}}
+\end{equation}
+
+If the IQR of either component is zero, a scale of 1 is used instead (Annex D6).
+In the evaluated run, neither IQR is zero; however, both are small enough that the
+wrong scale rule was applied (see Appendix~\ref{app:repro}).
+
+Normalisation statistics for this run:
+\begin{itemize}
+  \item 1-D median: $5\times10^{-6}$; IQR: $1.41\times10^{-4}$
+  \item 2-D median: $0$; IQR: $6.7\times10^{-5}$
+\end{itemize}
+
+\subsection{Classical Baselines for OPSSAT-AD}
+\label{sec:classicalopssat}
+
+Three classical controls are evaluated on OPSSAT-AD:
+
+\textbf{Isolation Forest} \cite{liu2008isolation}: 100 trees, random state 22,
+fit on the nominal fitting partition. Feature vector: six-element summary of the
+resampled 256-sample fragment: mean, standard deviation, minimum, maximum, slope
+(from linear regression), and lag-1 autocorrelation. Undefined features (e.g.,
+constant fragments) are imputed by the training median. Standardisation uses
+training-only mean and standard deviation.
+
+\textbf{PCA reconstruction error} \cite{jolliffe2016principal}: number of
+components chosen as the smallest $k$ explaining at least 95\% of training
+variance (4 components for OPSSAT-AD). Reconstruction error is the squared
+Frobenius norm of the residual.
+
+\textbf{Trivial detector}: the absolute z-score of the fragment mean relative to
+the nominal training distribution.
+
+\subsection{Classical Controls for Streams}
+
+The smap\_msl\_final\_eval.py script computed PCA and IsoForest directly on
+256-sample window vectors (not the six-feature summary in run\_baselines.py).
+PCA used 4 components on both P-1 and C-1. The thresholds were recalibrated
+inside the evaluation script (not from run\_baselines.py). These differ from the
+six-feature controls in Section~\ref{sec:classicalopssat}. For the trivial
+detector on streams, the absolute z-score of the window mean is used.
+
+\subsection{Stream Scoring Protocol (Core Experiment 2)}
+\label{sec:stream_scoring}
+\label{sec:corrections}
+
+The final test evaluation (smap\_msl\_final\_eval.py at commit 927eb76) refitted
+the stream autoencoders from scratch with seed=22, 30 epochs. The 22 November fits
+(R20/R21, commit 2ffd648) reproduce the thresholds (1.995969 and 0.513500) but
+cannot identify the exact weights used on 15 November.
+
+Methods describes stride-64 windows for scoring, but the evaluation scored every
+test point using all covering windows (stride-1 effective). The evaluation used
+8{,}250 P-1 windows and 2{,}009 C-1 windows (not 8{,}505 and 2{,}264 --- those are
+the total test points). No padding was needed since these full windows covered all
+test points.
+
+The label convention uses half-open intervals (labels[start:end], Python slice
+notation), giving 748 P-1 and 310 C-1 anomalous points. Annex D6's inclusive
+endpoints give 751 and 312. Primary F1 is computed on the 748/310 point counts.
+
+P-1 has 25 columns (index 0 to 24); column 0 is used as the sensor input. C-1 has
+55 columns (0 to 54); column 0 is used. Command-column variability was not audited
+descriptively as Annex D6 requires; this is a limitation.
+
+Each test (or calibration) point in a stream is covered by one or more windows.
+The score assigned to a point is:
+\begin{equation}
+\hat{s}(t) = \frac{1}{|\mathcal{W}(t)|} \sum_{w \in \mathcal{W}(t)} e_w(t)
+\end{equation}
+where $\mathcal{W}(t)$ is the set of windows covering position $t$, and $e_w(t)$
+is the per-position squared reconstruction error of window $w$ at position $t$
+(neural) or the window-level score spread uniformly to its valid covered points
+(classical). The guard region supplies left-context for the first calibration
+windows; fit rows are never used as scoring context.
+
+\subsection{Training Protocol}
+
+All neural models are trained for a maximum of 30 epochs with batch size 32.
+Seed is 22 throughout. The validation criterion is mean-squared reconstruction
+error on nominal development fragments (OPSSAT-AD) or the corrected
+calibration-point score mean on the guard-bounded calibration segment (streams).
+The best validation checkpoint is retained (Annex D0). Padded positions are
+masked out of stream losses. No test partition is inspected during training or
+threshold selection. Thresholds are set at the 99th percentile of development
+(OPSSAT-AD) or calibration-point (stream) scores.
+
+Both stream fits stopped at 30 epochs with calibration loss still falling (P-1:
+from 1.279 to 0.353; C-1: from 0.413 to 0.067, source:
+results/smap\_msl\_results.txt). This is a finding about the fit --- training had
+not converged at 30 epochs.
+
+Nominal-only training \cite{ruff2018deep} is used throughout: anomalous fragments
+are excluded from fitting, and the threshold is set solely on nominal development
+or calibration-point scores.
+
+% ----------------------------------------------------------------
+\section{Experimental Setup}
+% ----------------------------------------------------------------
+
+\begin{itemize}
+  \item Random seed: 22 (PyTorch, NumPy).
+  \item Threshold: 99th percentile of nominal development scores (OPSSAT-AD)
+        or calibration-point scores (streams).
+  \item Fragment resampling: 256 samples per fragment.
+  \item Stream window: length 256, covering-window scoring (stride-1 effective).
+  \item Guard: 256 steps.
+  \item Fit normalisation (streams): z-score with $\mu$ and $\sigma$ from fit
+        points only; P-1 $\mu=-0.4311$, $\sigma=0.3928$;
+        C-1 $\mu=-0.6817$, $\sigma=0.4477$.
+  \item All OPSSAT-AD test-evaluation runs (R13--R17) were performed on
+        2026-11-15, commit \texttt{2eb56df}, with thresholds locked from earlier
+        development runs.
+  \item Stream test evaluation: R18 (P-1) and R19 (C-1) on 2026-11-15,
+        commit \texttt{927eb76}.
+\end{itemize}
+
+% ----------------------------------------------------------------
+\section{Results}
+% ----------------------------------------------------------------
+
+\subsection{OPSSAT-AD Test Results}
+
+Table~\ref{tab:opssat_results} reports all systems on the OPSSAT-AD test partition
+(runs R13--R17, 2026-11-15, commit \texttt{2eb56df}). Thresholds were locked
+before this run. Support: 113 anomalous, 416 nominal fragments.
+
+Earlier test results (runs R02--R08, 2026-10-12, commit \texttt{384bca9}, source:
+baseline\_results.txt and week3/week4 script output): all final OPSSAT-AD values
+match the earlier results exactly, since thresholds were locked and models were not
+retrained. The 15 November evaluation (R13--R17) used the same locked thresholds on
+the same test set.
+
+\begin{table}[t]
+\centering
+\caption{OPSSAT-AD test results (locked thresholds, runs R13--R17, 2026-11-15).
+Primary metric is unadjusted F1. Columns: P=precision, R=recall.}
+\label{tab:opssat_results}
+\begin{tabular}{lrrrrrrr}
+\toprule
+System & F1 & P & R & TP & FP & TN & FN \\
+\midrule
+Fusion (1D+2D)    & 0.1875 & 0.800 & 0.106 & 12 &  3 & 413 & 101 \\
+1-D AE            & 0.1417 & 0.643 & 0.080 &  9 &  5 & 411 & 104 \\
+2-D AE            & 0.1311 & 0.889 & 0.071 &  8 &  1 & 415 & 105 \\
+Attention AE      & 0.0480 & 0.250 & 0.027 &  3 &  9 & 407 & 110 \\
+PCA               & 0.0630 & 0.286 & 0.035 &  4 & 10 & 406 & 109 \\
+IsoForest         & 0.0164 & 0.111 & 0.009 &  1 &  8 & 408 & 112 \\
+Trivial           & 0.0164 & 0.111 & 0.009 &  1 &  8 & 408 & 112 \\
+Constant-nominal  & 0.0000 & ---   & 0.000 &  0 &  0 & 416 & 113 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For Isolation Forest precision: P\,=\,0.1111 (from final\_test\_eval.txt).
+Earlier test-scored result (2026-10-12, R02--R08) listed P\,=\,0.0161, which was
+an approximation reconstructed from F1; the actual precision from
+baseline\_results.txt is 0.1111.
+
+\subsection{2-D Spectrogram Autoencoder Results}
+
+The spectrogram autoencoder achieves Precision\,=\,0.8889, Recall\,=\,0.0708,
+F1\,=\,0.1311, with TP\,=8, FP\,=1, TN\,=415, FN\,=105 (support: 113 anomalous
+/ 416 nominal). Development data contains only nominal fragments; detection
+performance can only be measured on the test set, which was first seen on
+2026-10-12 (runs R06, R15).
+
+The spectrogram AE has much higher precision than the 1-D AE (0.889 vs.\ 0.643,
+one false alarm vs.\ five), with slightly lower F1 (0.1311 vs.\ 0.1417).
+Table~\ref{tab:perlength} shows the per-length breakdown for both models.
+
+\begin{table}[t]
+\centering
+\caption{Per-fragment-length analysis: spectrogram AE vs.\ 1-D AE.
+  Bin = original length before resampling. Source: final\_test\_eval.txt.}
+\label{tab:perlength}
+\begin{tabular}{lrrrrrrrrrr}
+\toprule
+ & \multicolumn{4}{c}{2-D Spectrogram AE} & & \multicolumn{4}{c}{1-D AE} \\
+\cmidrule{2-5} \cmidrule{7-10}
+Bin & TP & FP & TN & FN & & TP & FP & TN & FN \\
+\midrule
+{[8,50)}      & 4 & 0 & 183 & 21 & & 7 & 0 & 183 & 18 \\
+{[50,100)}    & 1 & 0 &  83 &  6 & & 1 & 1 &  82 &  6 \\
+{[100,200)}   & 0 & 0 &  66 & 29 & & 0 & 0 &  66 & 29 \\
+{[200,500)}   & 3 & 1 &  73 & 35 & & 1 & 4 &  70 & 37 \\
+{[500,1041)}  & 0 & 0 &  10 & 14 & & 0 & 0 &  10 & 14 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both models detect primarily short fragments; neither detects long anomalous
+fragments well. The spectrogram AE's advantage in precision (0.889 vs.\ 0.643)
+comes from having only one false alarm vs.\ five for the 1-D AE.
+
+\subsection{Ablation: Attention vs.\ No-Attention}
+
+Table~\ref{tab:ablation} compares the attention autoencoder against the 1-D
+autoencoder (the ``no-attention'' ablation), all other settings equal.
+
+\begin{table}[t]
+\centering
+\caption{Ablation: attention mechanism (all other settings identical).}
+\label{tab:ablation}
+\begin{tabular}{lrrrr}
+\toprule
+System & Params & F1 & $\Delta$F1 \\
+\midrule
+1-D AE (no attention) & 6{,}353 & 0.1417 & --- \\
+Attention AE          & 6{,}370 & 0.0480 & $-0.0937$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Fragment Length Analysis}
+
+Resampled fragments are all 256 samples, but original fragment lengths vary.
+Nominal fragments have a median original length of 54 steps; anomalous fragments
+have a median of 184.5 steps. The short-fragment bin [8, 50) accounts for the
+majority of detections. This suggests that length-induced resampling distortion
+may play a role in false negatives for the longer anomalous fragments.
+
+\subsection{SMAP/MSL Stream Results}
+
+Table~\ref{tab:stream_results} reports unadjusted F1 (primary) and point-adjusted
+F1 (audit only, flagged per Wu and Keogh \cite{wu2021current} and Tatbul et al.\
+\cite{tatbul2018precision}) for P-1 and C-1. Runs R18 (P-1) and R19 (C-1),
+2026-11-15, commit \texttt{927eb76}.
+
+\begin{table*}[t]
+\centering
+\caption{SMAP/MSL test results.  F1\textsubscript{unadj} is the primary metric.
+F1\textsubscript{pt-adj} is audit-only (AUDIT flag per Wu \& Keogh).
+Test pts = total test-set points; Anom pts = anomalous points (half-open intervals);
+Alarms = test points flagged; Rate = alarm rate.}
+\label{tab:stream_results}
+\begin{tabular}{llrrrrrrrr}
+\toprule
+Stream & System & Test pts & Anom pts & Alarms & Rate & F1\textsubscript{unadj} & P & R & F1\textsubscript{pt-adj} \\
+\midrule
+\multirow{4}{*}{P-1}
+  & Neural AE        & 8505 & 748 &   83 & 0.98\% & 0.0168 & 0.0843 & 0.0094 & 0.9517$^{\dagger}$ \\
+  & IsoForest        & 8505 & 748 &  627 & 7.37\% & 0.0000 & 0.0000 & 0.0000 & 0.0000 \\
+  & PCA              & 8505 & 748 &    0 & 0.00\% & 0.0000 & 0.0000 & 0.0000 & 0.0000 \\
+  & Trivial          & 8505 & 748 & 4500 & 52.91\% & 0.2691 & 0.1569 & 0.9439 & 0.2828 \\
+\midrule
+\multirow{4}{*}{C-1}
+  & Neural AE        & 2264 & 310 &  111 & 4.90\% & 0.2708 & 0.5135 & 0.1839 & 0.9199$^{\dagger}$ \\
+  & IsoForest        & 2264 & 310 &  913 & 40.33\% & 0.3271 & 0.2191 & 0.6452 & 0.3271 \\
+  & PCA              & 2264 & 310 & 1031 & 45.54\% & 0.3072 & 0.1998 & 0.6645 & 0.4291 \\
+  & Trivial          & 2264 & 310 & 1390 & 61.40\% & 0.2353 & 0.1439 & 0.6452 & 0.2353 \\
+\bottomrule
+\multicolumn{10}{l}{$^{\dagger}$AUDIT ONLY --- not used for tuning or threshold selection.}\\
+\multicolumn{10}{l}{P-1 anomalous\,=\,748 (half-open intervals), cal alarm rate Neural P-1\,=\,4/319\,=\,1.25\%;
+  C-1 Neural cal alarm rate\,=\,2/176\,=\,1.14\%.}\\
+\end{tabular}
+\end{table*}
+
+% ----------------------------------------------------------------
+\section{Discussion}
+% ----------------------------------------------------------------
+
+\subsection{Attention Reduces Performance ($\Delta F1 = -0.0937$)}
+
+The attention autoencoder scores F1\,=\,0.0480, compared to F1\,=\,0.1417 for the
+matched 1-D AE without attention (Table~\ref{tab:ablation}). The attention AE's
+lower F1 (0.0480 vs.\ 0.1417) is an observed result; the mechanism is not
+established from a single run. With only 1{,}019 fitting fragments and a small
+anomaly support (113 test anomalies), the attention gate's behaviour cannot be
+attributed to any single cause.
+
+\subsection{Point-Adjusted vs.\ Unadjusted F1}
+
+On P-1 the neural AE achieves an unadjusted F1 of 0.0168 but a point-adjusted F1
+of 0.9517. Wu and Keogh \cite{wu2021current} document exactly this inflation
+pattern: a detector that fires even once inside a contiguous anomalous interval
+receives full credit for the entire interval under point-adjustment. We therefore
+treat point-adjusted scores as an audit quantity only, consistent with our primary
+metric of unadjusted F1.
+
+On C-1 the neural AE achieves a more credible unadjusted F1 of 0.2708. IsoForest
+achieves the highest unadjusted F1 (0.3271) on C-1, suggesting that classical
+density-based features may better capture the structure of that channel's
+anomalies.
+
+\subsection{Classical Baselines on Streams}
+
+On P-1 the Trivial detector (window mean z-score) outperforms all other methods
+with unadjusted F1\,=\,0.2691, but alarms on 4{,}500 of 8{,}505 test points
+(52.9\%). This is consistent with \cite{wu2021current}: the SMAP/MSL P-1 anomalies
+exhibit mean-shift patterns that trivial statistics can detect, but the 52.9\%
+alarm rate would be operationally unacceptable. On C-1, IsoForest achieves
+F1\,=\,0.3271 but alarms on 913 of 2{,}264 points (40.3\%). These alarm burdens
+limit practical utility regardless of F1.
+
+% ----------------------------------------------------------------
+\section{Related Work}
+% ----------------------------------------------------------------
+
+USAD \cite{audibert2020usad} and Deep SVDD \cite{ruff2018deep} are representative
+deep learning approaches to unsupervised anomaly detection on time series. USAD
+uses two autoencoders in an adversarial training scheme, while Deep SVDD maps
+normal data to a hypersphere. Our work differs in using simple convolutional
+autoencoders trained on nominal data only, with MSE-based anomaly scores, rather
+than adversarial or hypersphere objectives. The comparison with classical baselines
+(IsoForest, PCA) follows the evaluation methodology recommended by Schmidl et al.\
+\cite{schmidl2022anomaly}.
+
+% ----------------------------------------------------------------
+\section{Limitations}
+% ----------------------------------------------------------------
+
+\begin{itemize}
+  \item All results come from a single locked test run; no confidence intervals
+    are reported, and the split is a single fold.
+  \item Fragment resampling to 256 steps discards temporal structure in long
+    anomalous fragments, possibly contributing to low recall (R$\leq$0.11 on
+    OPSSAT-AD).
+  \item SMAP/MSL data was pre-scaled using test-set min/max (inherited limitation
+    from the upstream preprocessing); this violates strict train-only normalisation
+    for stream scaling, but all threshold and model selections were made without
+    test labels.
+  \item The attention ablation uses only one pair; the result cannot be
+    generalised beyond this architecture.
+  \item Saved model states for some runs (R05b, R06b, R07b) reflect reruns that
+    overwrote the original \texttt{.pt} files; exact replication of the original
+    R05/R06/R07 runs is not possible from the saved states.
+  \item The stream models were refitted for the final evaluation (smap\_msl\_final\_eval.py
+    at commit 927eb76). The 22 November fits (R20/R21, commit 2ffd648) reproduce the
+    thresholds (1.995969 and 0.513500) but cannot identify the exact weights used on
+    15 November.
+  \item Stream classical controls (IsoForest, PCA) used raw 256-sample window vectors
+    rather than the six-feature summary used for OPSSAT-AD classical controls. These are
+    different feature spaces and are not directly comparable.
+  \item Both stream fits stopped at 30 epochs with calibration loss still falling
+    (P-1: from 1.279 to 0.353; C-1: from 0.413 to 0.067). Training had not converged
+    at 30 epochs.
+  \item Command-column variability was not audited descriptively as Annex D6 requires.
+    Column 0 was used as the sensor input for both P-1 and C-1.
+  \item The fusion IQR rule was evaluated with the wrong scale (see Appendix~\ref{app:repro}).
+    The corrected rule was not re-evaluated before freeze.
+\end{itemize}
+
+% ----------------------------------------------------------------
+\section{Conclusion}
+% ----------------------------------------------------------------
+
+Score-level fusion of 1-D and spectrogram autoencoders yields the highest
+unadjusted F1 (0.1875) on OPSSAT-AD, outperforming each component alone.
+Adding a temporal attention block to the 1-D autoencoder reduces F1 by 0.094;
+the mechanism is not established from a single run. On SMAP/MSL, unadjusted F1
+is low for the neural model on P-1 (0.0168), moderate on C-1 (0.2708), and the
+Trivial and IsoForest baselines are competitive. Point-adjusted F1 is reported as
+an audit quantity only, following the benchmark critique of Wu and Keogh
+\cite{wu2021current}: it inflates scores by up to 56$\times$ relative to
+unadjusted F1 (P-1 neural: 0.0168 unadj vs.\ 0.9517 pt-adj). On P-1 the trivial
+detector (unadj F1\,=\,0.2691) alarms on 4{,}500 of 8{,}505 test points (52.9\%);
+on C-1, IsoForest (unadj F1\,=\,0.3271) alarms on 913 of 2{,}264 points (40.3\%).
+These alarm burdens limit practical utility regardless of F1. Overall, the results
+confirm that reliable anomaly detection on satellite telemetry remains difficult
+under a fully locked, single-run evaluation with no access to test labels at
+training time.
+
+% ---- End of main body ----
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\section*{Contributions}
+\begin{itemize}
+  \item B Parameshwar Reddy: Baseline implementation (owner); spectrogram AE
+    architecture (CO4 owner); fusion implementation; run log maintenance.
+    Reviewed by: Jagan Sai Kumar (baseline), K Hemalatha Reddy (2-D AE).
+  \item K Hemalatha Reddy: 1-D autoencoder architecture and training (CO3 owner);
+    split verification; test guard implementation; core experiment 2 (stream
+    evaluation). Reviewed by: Jagan Sai Kumar (1-D AE), B Parameshwar Reddy
+    (core experiment 2).
+  \item Jagan Sai Kumar: Attention autoencoder and ablation (owner); classical
+    baselines (reviewer); stride-1 timing; smoke test corrections; core experiment
+    1. Reviewed by: K Hemalatha Reddy (attention + ablation), B Parameshwar Reddy
+    (core experiment 1).
+\end{itemize}
+
+\appendices
+\section{Reproducibility}
+\label{app:repro}
+
+\textbf{Freeze commit:} \texttt{9fc39ac705cb85755e8316a0a14bc7e1a4857c6b}
+(Phase~5 tagging).
+
+\textbf{Lock commit and test run date:} Commit \texttt{2eb56df}, 2026-11-15.
+OPSSAT-AD runs R13--R17; stream runs R18--R19 at commit \texttt{927eb76}.
+
+\textbf{Commands to reproduce all reported numbers:}
+\begin{verbatim}
+# Activate environment
+source .venv/bin/activate
+
+# OPSSAT-AD baselines (R13)
+python scripts/run_baselines.py
+
+# 1-D AE (R14), 2-D AE (R15), Attention AE (R16)
+python scripts/week3_1d_autoencoder.py
+python scripts/week3_2d_autoencoder.py
+python scripts/week4_attention_autoencoder.py
+
+# Fusion (R17)
+python scripts/week4_fusion.py
+
+# Stream models (R18, R19)
+python scripts/smap_msl_final_eval.py
+
+# Stride-1 timing
+python scripts/stride1_timing.py
+
+# Dev alarm rate check (1-D AE, post-freeze fix)
+python calibrate_and_infer.py
+\end{verbatim}
+
+\textbf{Environment:} Python 3.x, PyTorch, scikit-learn, NumPy, SciPy.
+Run log: \texttt{T05\_I1\_runlog.csv}.
+
+\textbf{Compute budget (measured or estimated):}
+\begin{itemize}
+  \item Neural fits (1-D AE, 2-D AE, Attention AE, P-1 stream, C-1 stream):
+    55.23\,s (measured, source: T05\_I1\_runlog.csv)
+  \item Stride-1 scoring (P-1 + C-1, neural + 3 controls): 9.25\,s
+    (measured, source: results/stride1\_timing.txt)
+  \item Total: 64.48\,s = 0.0179\,h = \textbf{0.0746\%} of the 24-hour budget
+    ($64.48 \div 86400 = 0.000746$)
+  \item Sum check: $55.23 + 9.25 = 64.48$\,s \checkmark
+  \item Five-epoch stream probe (stride1\_timing.py): not separately recorded
+  \item run\_baselines.py Oct~12 run: $\approx0.1$\,s (estimated)
+  \item run\_baselines.py Oct~31 rerun: $\approx0.1$\,s (estimated)
+  \item Acquisition and preprocessing: not measured, estimated $<1$\,min
+\end{itemize}
+
+\textbf{Earlier test results:} Runs R02--R08 (2026-10-12, commit \texttt{384bca9},
+source: baseline\_results.txt and week3/week4 script output): all final OPSSAT-AD
+values match the earlier results exactly, since thresholds were locked and models
+were not retrained. The 15 November evaluation (R13--R17) used the same locked
+thresholds on the same test set.
+
+Runs R09\_superseded and R10\_superseded (2026-10-12) used the wrong scoring
+criterion (whole-window mean instead of covering-window mean) and are superseded.
+The corrected stream fits (R11, R12 at development; R18, R19 at test) supersede
+them entirely.
+
+\textbf{Fusion IQR rule (post-freeze finding):} In week4\_fusion.py lines 419 and
+423, \texttt{max(iqr, 1)} set scale\,=\,1 for both components (since
+IQR\_1D\,=\,0.000141 $<$ 1 and IQR\_2D\,=\,$6.7\times10^{-5}$ $<$ 1, so
+max(IQR, 1)\,=\,1 for both). Under the correct rule (scale = IQR when nonzero),
+the normalisation constants would be: 1-D IQR\,=\,0.000141, 2-D
+IQR\,=\,$6.7\times10^{-5}$. The frozen test results used the wrong rule
+(scale\,=\,1 for both). Frozen result (wrong IQR rule, scale\,=\,1):
+F1\,=\,0.1875. The corrected rule was not re-evaluated before freeze.
+
+\textbf{Development alarm rate (1-D AE, post-freeze check):}
+The development-only check (calibrate\_and\_infer.py) was corrected post-freeze.
+Under the evaluated model (1d\_autoencoder.pt, threshold 0.000581), the
+development alarm rate is 3/254\,=\,1.18\%, consistent with the calibration
+record. Fusion development constants: 1-D median\,=\,$5\times10^{-6}$,
+IQR\,=\,0.000141; 2-D median\,=\,0.000000, IQR\,=\,$6.7\times10^{-5}$;
+threshold\,=\,3.977751 (computed with wrong scale\,=\,1 rule; see post-freeze fix
+above).
+
+\section{Numerical Checks}
+\label{app:numerical}
+
+\begin{itemize}
+  \item All test thresholds are loaded from result files (not recomputed); see
+    final\_test\_eval.txt for locked values.
+  \item Spectrogram output shape: $(1, 33, 7)$ for nperseg\,=\,64,
+    noverlap\,=\,32, nfft\,=\,64, 256-sample input.
+    ($\lfloor 256/(64-32) \rfloor = 7$ frames; $\lfloor 64/2 \rfloor+1 = 33$ bins.)
+  \item 1-D AE parameter count: Conv1d($1\to16$, 3)=48+16; Conv1d($16\to32$, 3)=1536+32;
+    Conv1d($32\to16$, 3)=1536+16; Conv1d($16\to32$, 3)=1536+32;
+    Conv1d($32\to16$, 3)=1536+16; Conv1d($16\to1$, 3)=48+1 = 6353.
+  \item Attention AE adds Linear(16,1): 16+1\,=\,17 parameters; total 6370.
+  \item 0.0746\% check: $64.48 \div 86400 \times 100 = 0.0746\%$. The earlier
+    value of 0.018\% was incorrect.
+\end{itemize}
+
+\end{document}
