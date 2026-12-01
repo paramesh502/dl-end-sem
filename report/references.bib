@@ -1,101 +1,107 @@
-% References for T05_I1_Preliminary_Report
+% References for T05_I1_Final_Report
 % 10 entries; 4+ domain-specific (non-deep-learning) papers marked [domain]
 
-% 1. SMAP/MSL dataset introduction
-@inproceedings{hundman2018detecting,
-  author    = {Kyle Hundman and Valentino Constantinou and Christopher Laporte and Ian Colwell and Tom Soderstrom},
-  title     = {Detecting Spacecraft Anomalies Using {LSTMs} and Nonparametric Dynamic Thresholding},
-  booktitle = {Proceedings of the 24th ACM SIGKDD International Conference on Knowledge Discovery \& Data Mining},
-  pages     = {387--395},
-  year      = {2018},
-  publisher = {ACM}
+% 1. OPSSAT-AD dataset [domain]
+@article{ruszczak2025opssatad,
+  author  = {Ruszczak, Bogdan and Kotowski, Kamil and Evans, Drew and Nalepa, Jakub},
+  title   = {{OPSSAT-AD}: A satellite telemetry anomaly detection dataset},
+  journal = {Scientific Data},
+  year    = {2025},
+  doi     = {10.1038/s41597-025-05035-3}
 }
 
-% 2. Wu & Keogh benchmark criticism [domain]
-@article{wu2021current,
-  author    = {Renjie Wu and Eamonn J. Keogh},
-  title     = {Current Time Series Anomaly Detection Benchmarks are Flawed and Trivially Solvable},
-  journal   = {IEEE Transactions on Knowledge and Data Engineering},
-  year      = {2021},
-  doi       = {10.1109/TKDE.2021.3072631}
+% 2. SMAP/MSL dataset introduction
+@inproceedings{hundman2018detecting,
+  author    = {Hundman, Kyle and Constantinou, Valentino and Laporte, Christopher and Colwell, Ian and Soderstrom, Tom},
+  title     = {Detecting Spacecraft Anomalies Using {LSTMs} and Nonparametric Dynamic Thresholding},
+  booktitle = {Proceedings of the 24th ACM SIGKDD International Conference on Knowledge Discovery \& Data Mining (KDD)},
+  pages     = {387--395},
+  year      = {2018},
+  publisher = {ACM},
+  doi       = {10.1145/3219819.3219845}
 }
 
 % 3. Precision and Recall for Time Series (point-adjusted F1)
 @inproceedings{tatbul2018precision,
-  author    = {Nesime Tatbul and Tae Jun Lee and Stan Zdonik and Mejbah Alam and Justin Gottschlich},
+  author    = {Tatbul, Nesime and Lee, Tae Jun and Zdonik, Stan and Alam, Mejbah and Gottschlich, Justin},
   title     = {Precision and Recall for Time Series},
-  booktitle = {Advances in Neural Information Processing Systems 31 (NeurIPS 2018)},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
   pages     = {1920--1930},
   year      = {2018}
 }
 
-% 4. OPSSAT-AD dataset [domain]
-@misc{opssatad2024,
-  author    = {Valentini, Andrea and others},
-  title     = {{OPSSAT-AD}: An Anomaly Detection Dataset from {ESA}'s {OPS-SAT} Satellite},
-  year      = {2024},
-  howpublished = {Zenodo},
-  doi       = {10.5281/zenodo.12588359}
+% 4. Wu & Keogh benchmark criticism [domain]
+@article{wu2021current,
+  author  = {Wu, Renjie and Keogh, Eamonn},
+  title   = {Current Time Series Anomaly Detection Benchmarks are Flawed and Trivially Solvable},
+  journal = {IEEE Transactions on Knowledge and Data Engineering},
+  year    = {2021},
+  doi     = {10.1109/TKDE.2021.3112126}
 }
 
 % 5. Schmidl et al. 2022 VLDB benchmarking survey [domain]
 @article{schmidl2022anomaly,
-  author    = {Sebastian Schmidl and Phillip Wenig and Thorsten Papenbrock},
-  title     = {Anomaly Detection in Time Series: A Comprehensive Evaluation},
-  journal   = {Proceedings of the VLDB Endowment},
-  volume    = {15},
-  number    = {9},
-  pages     = {1779--1797},
-  year      = {2022}
+  author  = {Schmidl, Sebastian and Wenig, Phillip and Papenbrock, Thorsten},
+  title   = {Anomaly Detection in Time Series: A Comprehensive Evaluation},
+  journal = {Proceedings of the VLDB Endowment},
+  volume  = {15},
+  number  = {9},
+  pages   = {1779--1797},
+  year    = {2022},
+  doi     = {10.14778/3538598.3538602}
 }
 
 % 6. Audibert et al. 2020 KDD — USAD
 @inproceedings{audibert2020usad,
-  author    = {Julien Audibert and Pietro Michiardi and Fr\'{e}d\'{e}ric Guyard and S\'{e}bastien Marti and Maria A. Zuluaga},
-  title     = {{USAD}: Unsupervised Anomaly Detection on Multivariate Time Series},
-  booktitle = {Proceedings of the 26th ACM SIGKDD International Conference on Knowledge Discovery \& Data Mining},
+  author    = {Audibert, Julien and Michiardi, Pietro and Guyard, Fr\'{e}d\'{e}ric and Marti, S\'{e}bastien and Zuluaga, Maria A.},
+  title     = {{USAD}: {UnSupervised} Anomaly Detection on Multivariate Time Series},
+  booktitle = {Proceedings of the 26th ACM SIGKDD International Conference on Knowledge Discovery \& Data Mining (KDD)},
   pages     = {3395--3404},
   year      = {2020},
-  publisher = {ACM}
+  publisher = {ACM},
+  doi       = {10.1145/3394486.3403392}
 }
 
 % 7. Ruff et al. 2018 ICML — Deep SVDD
 @inproceedings{ruff2018deep,
-  author    = {Lukas Ruff and Robert Vandermeulen and Nico Goernitz and Lucas Deecke and Shoaib Ahmed Siddiqui and Alexander Binder and Emmanuel M\"{u}ller and Marius Kloft},
+  author    = {Ruff, Lukas and Vandermeulen, Robert and Goernitz, Nico and Deecke, Lucas and Siddiqui, Shoaib Ahmed and Binder, Alexander and M{\"u}ller, Emmanuel and Kloft, Marius},
   title     = {Deep One-Class Classification},
-  booktitle = {Proceedings of the 35th International Conference on Machine Learning (ICML 2018)},
+  booktitle = {Proceedings of the 35th International Conference on Machine Learning (ICML)},
   pages     = {4393--4402},
   year      = {2018}
 }
 
-% 8. Liu et al. 2008 ICDM — Isolation Forest [domain]
-@inproceedings{liu2008isolation,
-  author    = {Fei Tony Liu and Kai Ming Ting and Zhi-Hua Zhou},
-  title     = {Isolation Forest},
-  booktitle = {Proceedings of the 8th IEEE International Conference on Data Mining (ICDM 2008)},
-  pages     = {413--422},
-  year      = {2008},
-  publisher = {IEEE}
+% 8. Blazquez-Garcia et al. 2021 ACM CSUR — survey [domain]
+@article{blazquez2021review,
+  author  = {Bl\'{a}zquez-Garc\'{i}a, Ane and Conde, Angel and Mori, Usue and Lozano, Jose A.},
+  title   = {A Review on Outlier/Anomaly Detection in Time Series Data},
+  journal = {ACM Computing Surveys},
+  volume  = {54},
+  number  = {3},
+  pages   = {1--33},
+  year    = {2021},
+  doi     = {10.1145/3444690}
 }
 
-% 9. Blazquez-Garcia et al. 2021 ACM CSUR — survey [domain]
-@article{blazquez2021review,
-  author    = {Ane Bl\'{a}zquez-Garc\'{\i}a and Angel Conde and Usue Mori and Jose A. Lozano},
-  title     = {A Review on Outlier/Anomaly Detection in Time Series Data},
-  journal   = {ACM Computing Surveys},
-  volume    = {54},
-  number    = {3},
-  pages     = {1--33},
-  year      = {2021}
+% 9. Liu et al. 2008 ICDM — Isolation Forest [domain]
+@inproceedings{liu2008isolation,
+  author    = {Liu, Fei Tony and Ting, Kai Ming and Zhou, Zhi-Hua},
+  title     = {Isolation Forest},
+  booktitle = {Proceedings of the 8th IEEE International Conference on Data Mining (ICDM)},
+  pages     = {413--422},
+  year      = {2008},
+  publisher = {IEEE},
+  doi       = {10.1109/ICDM.2008.17}
 }
 
 % 10. Jolliffe & Cadima 2016 — PCA review [domain]
 @article{jolliffe2016principal,
-  author    = {Ian T. Jolliffe and Jorge Cadima},
-  title     = {Principal Component Analysis: A Review and Recent Developments},
-  journal   = {Philosophical Transactions of the Royal Society A},
-  volume    = {374},
-  number    = {2065},
-  pages     = {20150202},
-  year      = {2016}
+  author  = {Jolliffe, Ian T. and Cadima, Jorge},
+  title   = {Principal component analysis: a review and recent developments},
+  journal = {Philosophical Transactions of the Royal Society A},
+  volume  = {374},
+  number  = {2065},
+  pages   = {20150202},
+  year    = {2016},
+  doi     = {10.1098/rsta.2015.0202}
 }
