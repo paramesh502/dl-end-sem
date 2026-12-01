@@ -13,8 +13,8 @@ R07b,2026-10-25,,attention,attention_autoencoder_opssat_rerun_overwrote_pt,22,10
 R08,2026-10-12,384bca9,fusion,fusion_1d_2d_opssat_w0.5,22,1019,,,none,0.50,,,,0,,dev_alarm_rate_pct,1.18,,yes
 R09_superseded,2026-10-12,384bca9,core2,smap_p1_wrong_guard_cap,22,32,30,30,epochs,1.07,,,,0,6353,val_cal_reconstruction_mse,0.336588,30,yes
 R10_superseded,2026-10-12,384bca9,core2,msl_c1_wrong_guard_cap,22,23,30,30,epochs,0.36,,,,0,6353,val_cal_reconstruction_mse,0.089802,30,yes
-R11_superseded,2026-10-31,cacc085,core2,smap_p1_right_aligned_wrong_val_criterion,22,32,30,30,epochs,3.07,,,,0,6353,val_cal_right_aligned_mean,0.353130,30,no
-R12_superseded,2026-10-31,cacc085,core2,msl_c1_right_aligned_wrong_val_criterion,22,23,30,30,early_stop,1.83,,,,0,6353,val_cal_right_aligned_mean,0.067453,30,no
+R11_superseded,2026-10-31,cacc085,core2,smap_p1_right_aligned_wrong_val_criterion,22,32,30,30,epochs,3.07,,,,0,6353,val_cal_right_aligned_mean,0.364416,30,no
+R12_superseded,2026-10-31,cacc085,core2,msl_c1_right_aligned_wrong_val_criterion,22,23,30,30,early_stop,1.83,,,,0,6353,val_cal_right_aligned_mean,0.105071,30,no
 R_baseline_v2,2026-10-31,aae848a,baseline,stream_classical_controls_refit,22,,,,classical,,,,,0,,dev_alarm_rate_pct,,,no
 R13,2026-11-15,2eb56df,baseline,isolation_forest_opssat_final_eval,22,1019,,,classical,,,,,0,,dev_alarm_rate_pct,1.18,,yes
 R14,2026-11-15,2eb56df,1d,1d_autoencoder_opssat_final_eval,22,1019,,,none,,,,,0,6353,dev_alarm_rate_pct,1.18,,yes
