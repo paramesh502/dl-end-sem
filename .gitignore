@@ -37,3 +37,8 @@ T05_I1_repo_checkpoint.zip
 # Large issued data CSVs (not needed in git; reproducible from raw data)
 Release_Bundle_RevD1/Release_Bundle_RevD1/I1/segments.csv
 Release_Bundle_RevD1/Release_Bundle_RevD1/I1/dataset.csv
+# Release bundles — large; untracked after Action 6
+Release_Bundle_RevD1/
+Release_Bundle_RevD2/
+# Large raw data file — download from Zenodo (see data/README.md)
+data/segments.csv
