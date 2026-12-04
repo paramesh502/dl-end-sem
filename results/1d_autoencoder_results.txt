@@ -28,7 +28,7 @@ Early stop        : after 5 epochs without improvement
 Stopped by        : completed all epochs
 Epochs completed  : 30
 Best val loss     : 0.000082
-Total elapsed     : 14.22s (0.24 min)
+Total elapsed     : 14.18s (0.24 min)
 
 --- Loss history ---
   Epoch 01: train=0.536882  val=0.056534
@@ -68,15 +68,6 @@ Dev alarm rate    : 3/254 = 1.18% (false-alarm rate on nominal)
 NOTE: Dev is nominal-only. F1 undefined on dev.
 
 --- Test results ---
-Precision         : 0.6429
-Recall            : 0.0796
-F1 score          : 0.1417
-Support           : 113 anomalous / 416 nominal
-
---- Baseline comparison (test F1) ---
-  Isolation Forest  : 0.0164
-  PCA recon. error  : 0.0630
-  Trivial detector  : 0.0164
-  1-D Autoencoder   : 0.1417
+SCORE_TEST=False — test evaluation not run.
 
 No test labels or test metrics were used for threshold selection.
