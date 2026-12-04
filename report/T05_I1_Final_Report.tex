@@ -255,11 +255,22 @@ test points.
 
 The label convention uses half-open intervals (labels[start:end], Python slice
 notation), giving 748 P-1 and 310 C-1 anomalous points. Annex D6's inclusive
-endpoints give 751 and 312. Primary F1 is computed on the 748/310 point counts.
+endpoints give 751 and 312. With predictions fixed, the effect on primary F1 is
+bounded: with $A$ alarms, $S$ positives under the half-open convention, $t$ true
+positives, and $d$ endpoints added by the inclusive rule,
+$F_1 \in \left[\frac{2t}{A+S+d},\; \frac{2(t + \min(d, A-t))}{A+S+d}\right]$.
+For P-1: $A=83$, $S=748$, $t=7$, $d=3$; bound is $[0.0164, 0.0171]$.
+For C-1: $A=111$, $S=310$, $t=57$, $d=2$; bound is $[0.2680, 0.2708]$.
+Primary F1 is computed on the 748/310 point counts; point-adjusted scores are audit-only.
 
-P-1 has 25 columns (index 0 to 24); column 0 is used as the sensor input. C-1 has
-55 columns (0 to 54); column 0 is used. Command-column variability was not audited
-descriptively as Annex D6 requires; this is a limitation.
+P-1 has 25 columns (index 0 to 24); column 0 is used as the sensor input.
+C-1 has 55 columns (0 to 54); column 0 is used. Of the 24 remaining P-1
+command columns, 15 vary (std\,$>$\,0); of the 54 remaining C-1 command
+columns, 14 vary. These active command columns have standard deviations in the
+range [0.00, 0.36] for P-1 and [0.00, 0.30] for C-1.
+The data carries anonymised timing and inherits test-set min/max scaling;
+neither anomaly labels nor physical interpretations of the command columns are
+available.
 
 Each test (or calibration) point in a stream is covered by one or more windows.
 The score assigned to a point is:
@@ -344,7 +355,7 @@ Fusion (1D+2D)    & 0.1875 & 0.800 & 0.106 & 12 &  3 & 413 & 101 \\
 Attention AE      & 0.0480 & 0.250 & 0.027 &  3 &  9 & 407 & 110 \\
 PCA               & 0.0630 & 0.286 & 0.035 &  4 & 10 & 406 & 109 \\
 IsoForest         & 0.0164 & 0.111 & 0.009 &  1 &  8 & 408 & 112 \\
-Trivial           & 0.0164 & 0.111 & 0.009 &  1 &  8 & 408 & 112 \\
+Trivial           & 0.0164 & 0.1111 & 0.0088 &  1 &  8 & 408 & 112 \\
 Constant-nominal  & 0.0000 & ---   & 0.000 &  0 &  0 & 416 & 113 \\
 \bottomrule
 \end{tabular}
@@ -533,8 +544,9 @@ than adversarial or hypersphere objectives. The comparison with classical baseli
   \item Both stream fits stopped at 30 epochs with calibration loss still falling
     (P-1: from 1.279 to 0.353; C-1: from 0.413 to 0.067). Training had not converged
     at 30 epochs.
-  \item Command-column variability was not audited descriptively as Annex D6 requires.
-    Column 0 was used as the sensor input for both P-1 and C-1.
+  \item Command-column variability: P-1 has 15 of 24 non-sensor columns varying
+    (std\,$>$\,0); C-1 has 14 of 54. Only column~0 was used for modelling; the
+    command columns were audited descriptively but not used in any model.
   \item The fusion IQR rule was evaluated with an incorrect scale (see Appendix~\ref{app:repro}).
     A post-freeze re-evaluation with the corrected rule (using saved model states)
     confirmed identical results: F1\,=\,0.1875, same confusion matrix.
