@@ -19,10 +19,13 @@
 \large 22AIE304 Deep Learning --- Team 05, Card I1}
 
 \author{%
-\IEEEauthorblockN{K Hemalatha Reddy (BL.SC.U4AIE24018),
-                  B Parameshwar Reddy (BL.SC.U4AIE24008),
-                  Jagan Sai Kumar (BL.SC.U4AIE24023)}
-\IEEEauthorblockA{School of Computing, Amrita Vishwa Vidyapeetham, Bengaluru\\
+\IEEEauthorblockN{B Parameshwar Reddy\textsuperscript{1},
+                  K Hemalatha Reddy\textsuperscript{2},
+                  Jagan Sai Kumar\textsuperscript{3}}
+\IEEEauthorblockA{\textsuperscript{1}BL.SC.U4AIE24008 \quad
+                  \textsuperscript{2}BL.SC.U4AIE24018 \quad
+                  \textsuperscript{3}BL.SC.U4AIE24023\\
+School of Computing, Amrita Vishwa Vidyapeetham, Bengaluru\\
 Freeze tag \texttt{freeze}: \texttt{9fc39ac705cb85755e8316a0a14bc7e1a4857c6b}\\
 Final tag \texttt{final}: \texttt{38258e57431ce367e0be29c01a8b2d22fad4cecd}}}
 
@@ -563,17 +566,20 @@ training time.
 
 \section*{Contributions}
 \begin{itemize}
-  \item B Parameshwar Reddy: Baseline implementation (owner); spectrogram AE
-    architecture (CO4 owner); fusion implementation; run log maintenance.
-    Reviewed by: Jagan Sai Kumar (baseline), K Hemalatha Reddy (2-D AE).
-  \item K Hemalatha Reddy: 1-D autoencoder architecture and training (CO3 owner);
-    split verification; test guard implementation; core experiment 2 (stream
-    evaluation). Reviewed by: Jagan Sai Kumar (1-D AE), B Parameshwar Reddy
-    (core experiment 2).
-  \item Jagan Sai Kumar: Attention autoencoder and ablation (owner); classical
-    baselines (reviewer); stride-1 timing; smoke test corrections; core experiment
-    1. Reviewed by: K Hemalatha Reddy (attention + ablation), B Parameshwar Reddy
-    (core experiment 1).
+  \item \textbf{B Parameshwar Reddy} (lead): Overall project pipeline design and
+    coordination; baseline implementation (owner); 2-D spectrogram autoencoder
+    architecture and training (CO4 owner); score-level fusion design and
+    implementation; stream scoring correction; split-ID file generation; run log
+    and compute budget; smoke test; all checkpoint and submission deliverables.
+    Reviewer for: 1-D AE (CO3), core experiment 1.
+  \item \textbf{K Hemalatha Reddy}: 1-D convolutional autoencoder architecture
+    and training (CO3 owner); core experiment 2 (stream evaluation owner);
+    split verification and readiness note; test-scoring guard implementation.
+    Reviewer for: 2-D AE (CO4), core experiment 2.
+  \item \textbf{Jagan Sai Kumar}: Temporal attention autoencoder and ablation
+    (owner); core experiment 1 owner; stride-1 timing; classical baseline
+    reviewer.
+    Reviewer for: attention + ablation, fusion.
 \end{itemize}
 
 \appendices
