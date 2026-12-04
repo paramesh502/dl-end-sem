@@ -535,8 +535,9 @@ than adversarial or hypersphere objectives. The comparison with classical baseli
     at 30 epochs.
   \item Command-column variability was not audited descriptively as Annex D6 requires.
     Column 0 was used as the sensor input for both P-1 and C-1.
-  \item The fusion IQR rule was evaluated with the wrong scale (see Appendix~\ref{app:repro}).
-    The corrected rule was not re-evaluated before freeze.
+  \item The fusion IQR rule was evaluated with an incorrect scale (see Appendix~\ref{app:repro}).
+    A post-freeze re-evaluation with the corrected rule (using saved model states)
+    confirmed identical results: F1\,=\,0.1875, same confusion matrix.
 \end{itemize}
 
 % ----------------------------------------------------------------
@@ -647,14 +648,22 @@ criterion (whole-window mean instead of covering-window mean) and are superseded
 The corrected stream fits (R11, R12 at development; R18, R19 at test) supersede
 them entirely.
 
-\textbf{Fusion IQR rule (post-freeze finding):} In week4\_fusion.py lines 419 and
+\textbf{Fusion IQR rule (post-freeze fix):} In week4\_fusion.py lines 419 and
 423, \texttt{max(iqr, 1)} set scale\,=\,1 for both components (since
 IQR\_1D\,=\,0.000141 $<$ 1 and IQR\_2D\,=\,$6.7\times10^{-5}$ $<$ 1, so
-max(IQR, 1)\,=\,1 for both). Under the correct rule (scale = IQR when nonzero),
-the normalisation constants would be: 1-D IQR\,=\,0.000141, 2-D
-IQR\,=\,$6.7\times10^{-5}$. The frozen test results used the wrong rule
-(scale\,=\,1 for both). Frozen result (wrong IQR rule, scale\,=\,1):
-F1\,=\,0.1875. The corrected rule was not re-evaluated before freeze.
+max(IQR, 1)\,=\,1 for both). The corrected rule (scale = IQR when nonzero)
+was re-evaluated post-freeze using the same saved model states
+(1d\_autoencoder.pt, 2d\_autoencoder.pt) and the 254 nominal development
+fragments. The corrected normalisation constants are: 1-D median\,=\,$5.03\times10^{-6}$,
+IQR\,=\,$1.41\times10^{-4}$; 2-D median\,=\,$2.4\times10^{-7}$,
+IQR\,=\,$6.72\times10^{-5}$. The corrected threshold is 3.977744.
+
+The corrected and frozen results are identical: F1\,=\,0.1875,
+P\,=\,0.8000, R\,=\,0.1062, TP\,=\,12, FP\,=\,3, TN\,=\,413, FN\,=\,101.
+Both rules produce a linear transformation of the same two raw scores;
+the ranking of all 529 test fragments is unchanged, so the confusion matrix
+does not change. The post-freeze re-evaluation is recorded in
+results/fusion\_corrected\_results.txt.
 
 \textbf{Development alarm rate (1-D AE, post-freeze check):}
 The development-only check (calibrate\_and\_infer.py) was corrected post-freeze.
