@@ -42,3 +42,8 @@ Release_Bundle_RevD1/
 Release_Bundle_RevD2/
 # Large raw data file — download from Zenodo (see data/README.md)
 data/segments.csv
+
+# Submission zips — not part of repository source
+T05_I1_repo_freeze.zip
+T05_I1_repo_final.zip
+data/segments.csv
